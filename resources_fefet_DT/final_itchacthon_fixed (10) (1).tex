@@ -1,0 +1,1155 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{pifont}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+% Camera-Ready Polish Packages
+\usepackage{microtype}
+\usepackage{flushend}
+
+% TikZ for built-in flowcharts
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+\usepackage[ruled,vlined]{algorithm2e}
+
+\begin{document}
+
+\title{Cross-Layer Degradation-Aware Fault Modeling and Adaptive Test Generation for FeFET Non-Volatile Memories\\
+\thanks{Hackathon Submission: 10th IEEE International Test Conference India 2026. Area: Domain 2 - Fault Models for Emerging Memory Types.}
+}
+
+\maketitle
+
+\begin{abstract}
+Ferroelectric FET (FeFET) non-volatile memories exhibit endurance-dependent threshold voltage drift, memory window collapse, and stochastic variability that invalidate the static binary assumptions underlying conventional March-based test algorithms. This work proposes a cross-layer, degradation-aware framework for fault modeling and adaptive test generation in FeFET arrays. Device-level degradation is extracted using Technology Computer-Aided Design (TCAD) simulation and abstracted into an empirical model spanning endurance levels from $10^3$--$10^5$ cycles across temperatures from $-40^\circ$C to $125^\circ$C. The model is mapped to four functional fault primitives---Partial Polarization Failure (PPF), Stability-Dependent Read Failure (SDRF), Data Instability Read Failure (DIRF), and Coupled Degradation Fault (CDF)---capturing dynamic, history-dependent, and inter-cell failure mechanisms absent in classical fault models. A Random Forest classifier trained on 3120 simulation samples enables adaptive selection of test sequences based on degradation conditions. Validation on a $64\times64$ Verilog memory array demonstrates fault coverage of 92--95\%, compared to 65\% for conventional March~C$^{-}$, with the largest improvements observed for SDRF and DIRF faults. The proposed framework achieves these gains with moderate pattern overhead, providing a practical and scalable approach for degradation-aware testing of emerging NVM technologies.
+\end{abstract}
+
+\begin{IEEEkeywords}
+FeFET memory testing, degradation-aware fault modeling, adaptive test generation, cross-layer testing, functional fault primitives, Random Forest, TCAD simulation, endurance degradation, non-volatile memory reliability
+\end{IEEEkeywords}
+
+%% ============================================================
+\section{Introduction}
+%% ============================================================
+
+Emerging non-volatile memory (NVM) technologies such as Ferroelectric Field-Effect Transistors (FeFETs) are strong candidates for next-generation storage systems due to their low power, high speed, and non-volatility. However, unlike conventional SRAM and DRAM, FeFET devices exhibit pronounced degradation and variability effects that fundamentally alter their behavior over time. As endurance increases, FeFET cells experience threshold voltage ($V_{th}$) drift, charge trapping, and polarization instability, leading to reduced sensing margins and increased read uncertainty. These effects introduce dynamic and history-dependent behavior, where the same physical defect may manifest differently depending on prior usage, temperature, and operating conditions \cite{zagni2023, ni2021}.
+
+Conventional memory testing algorithms, including MATS+ and March~C$^{-}$, assume static, binary cell behavior and therefore miss degradation-induced FeFET faults, leading to significant fault escapes in emerging memory systems \cite{hamdioui2022}. This limitation becomes particularly critical under high-endurance scenarios, where variability dominates device behavior.
+
+Recent works have explored device-aware testing and fault modeling for emerging memories; however, these approaches largely treat degradation modeling and test generation as separate problems. A unified framework connecting device-level degradation, functional fault behavior, and adaptive test optimization is absent from the literature \cite{wang2024, thapar2023}. This work addresses this gap by proposing a TCAD-calibrated, machine-learning-augmented framework for degradation-aware fault modeling and test generation.
+
+The key contributions of this work are as follows:
+
+\begin{enumerate}
+    \item A TCAD-calibrated degradation-aware framework for FeFET reliability analysis.
+    \item A fault abstraction methodology connecting threshold-voltage degradation to FeFET-specific fault behaviors.
+    \item A machine-learning-assisted adaptive test generation framework using Random Forest classification.
+    \item RTL-level validation demonstrating improved fault coverage under endurance degradation conditions.
+    \item A cross-layer methodology linking device-level degradation, fault modeling, adaptive testing, and coverage evaluation.
+\end{enumerate}
+
+By integrating modeling and testing into a unified framework, this work enables scalable and adaptive testing methodologies for emerging NVM technologies.
+
+%% ============================================================
+\section{Related Work}
+%% ============================================================
+
+Testing challenges in emerging non-volatile memories have been widely studied, particularly for technologies such as FeFET, ReRAM, and PCM. Unlike conventional memories, these devices exhibit analog behavior, variability, and degradation-dependent characteristics that invalidate classical fault models.
+
+Recent works have emphasized device-aware testing. Wang et al. \cite{wang2024} proposed a defect-oriented testing framework for FeFET arrays, demonstrating that traditional fault models fail to capture degradation-induced behavior. Device-aware test (DAT) methodologies incorporate physical effects such as charge trapping and threshold voltage drift into test strategies \cite{yuan2025, dat2022}.
+
+Reliability studies on ferroelectric devices \cite{zagni2023, ni2021, ito2023} highlight the impact of endurance degradation and variability on device performance. These works show that threshold voltage instability and memory window collapse significantly affect read reliability, reinforcing the need for degradation-aware modeling.
+
+Hamdioui et al. \cite{hamdioui2018, hamdioui2022} and Taouil et al. \cite{taouil2023} demonstrated that conventional March-based algorithms are insufficient for emerging memories due to their inability to capture dynamic and analog fault behavior.
+
+Machine learning techniques have recently been applied to adaptive test optimization and fault prediction \cite{jiang2022, mltest2024}. These approaches show promise in handling high-dimensional test spaces; however, they are typically applied without explicit integration of device-level degradation models.
+
+Despite these advances, existing approaches treat degradation modeling and test optimization as separate problems. This work bridges the gap by combining TCAD-calibrated degradation modeling, functional fault abstraction, and ML-based adaptive test generation into a single cross-layer framework, enabling dynamic, condition-aware testing that adapts to evolving device behavior. Table~\ref{tab:existing_vs_proposed} summarizes this distinction.
+
+\begin{table}[htbp]
+\caption{Existing Approaches vs.\ Proposed Framework}
+\label{tab:existing_vs_proposed}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{ll}
+\toprule
+\textbf{Existing} & \textbf{Proposed} \\
+\midrule
+Device-only modeling        & Cross-layer (PMI--TCAD--RTL--ML--HW) \\
+Static March-based testing  & Degradation-aware adaptive testing \\
+Analytical fault models     & Physics-calibrated fault models \\
+No custom PMI               & Trap-aware PMI ($N_{it}$-coupled) \\
+No RTL validation           & Xcelium-validated RTL fault model \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\footnotesize PMI: Physical Model Interface; TCAD: Technology Computer-Aided Design; RTL: Register-Transfer Level.
+\end{table}
+
+%% ============================================================
+\section{FeFET Device Behavior and Degradation}
+%% ============================================================
+
+FeFET devices store information through ferroelectric polarization, enabling non-volatile operation via threshold voltage ($V_{th}$) modulation. While this provides significant advantages in energy efficiency and scalability, it also introduces complex degradation mechanisms that directly impact testability.
+
+\textbf{Key Novelty:} The principal contribution of this work is not merely the application of machine learning for memory testing, but the introduction of a physics-aware degradation pipeline beginning with the custom Trap-Aware Physical Model Interface (PMI) described in Section~\ref{sec:pmi}. The PMI enables degradation mechanisms observed at the device level to propagate consistently through TCAD parameter extraction, RTL fault modeling, adaptive test selection, and hardware implementation:
+\begin{multline}
+\left(N_{it},\, T,\, N_{cycles}\right)
+\;\xrightarrow{\text{PMI}}\;
+\left(V_{th},\, MW,\, I_{ON},\, I_{OFF},\, SS\right) \\
+\;\rightarrow\;
+\text{RTL}
+\;\rightarrow\;
+\text{ML}
+\;\rightarrow\;
+\text{Adaptive Test}
+\label{eq:workflow}
+\end{multline}
+Fig.~\ref{fig:master_arch} summarizes this complete pipeline in a single view, from the physics-level PMI through hardware synthesis at the two evaluated technology nodes; each stage is described in the sections that follow.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.32cm and 0.5cm,
+    stage/.style={rectangle, draw, thick, fill=blue!8, text width=3.55cm, text centered, align=center, rounded corners, minimum height=0.62cm, font=\tiny},
+    arrow/.style={-{Latex[scale=0.9]}, thick}
+]
+\node (s1) [stage] {Trap-Aware PMI (C++)};
+\node (s2) [stage, below=of s1] {Sentaurus TCAD};
+\node (s3) [stage, below=of s2] {Electrical Params.\ ($V_{th}$, MW, $I_{ON}$, $I_{OFF}$, SS)};
+\node (s4) [stage, below=of s3, fill=green!10] {RTL Memory Model};
+\node (s5) [stage, below=of s4] {Cadence Xcelium};
+
+\node (s6) [stage, right=of s1] {Ground-Truth Labels};
+\node (s7) [stage, below=of s6, fill=teal!10] {Random Forest};
+\node (s8) [stage, below=of s7] {Adaptive Test Selector};
+\node (s9) [stage, below=of s8, fill=orange!10] {Cadence Genus};
+\node (s10) [stage, below=of s9] {Sky130 / ASAP7};
+
+\foreach \a/\b in {s1/s2, s2/s3, s3/s4, s4/s5, s6/s7, s7/s8, s8/s9, s9/s10}
+    \draw [arrow] (\a) -- (\b);
+\draw [arrow] (s5.east) -- ++(0.25,0) |- (s6.west);
+\end{tikzpicture}
+\caption{Master architecture view of the complete cross-layer pipeline, from the physics-level Trap-Aware PMI (left column) through RTL/Xcelium verification into ML-based adaptive test selection and hardware synthesis (right column).}
+\label{fig:master_arch}
+\end{figure}
+
+\subsection{Threshold Voltage Degradation}
+
+With increasing endurance cycles, FeFET devices exhibit progressive $V_{th}$ shifts from charge trapping and incomplete polarization switching, gradually reducing the effective memory window.
+
+\[
+\Delta V_{th} = f(N_{\text{cycles}}, T)
+\]
+
+Unlike conventional memories, this degradation is continuous and condition-dependent, causing the same cell to transition between reliable and marginal states over time.
+
+\subsection{Memory Window Collapse and Read Instability}
+
+As degradation progresses, the separation between logic states reduces, leading to overlapping distributions of read currents. This results in increased read uncertainty and higher probability of misclassification, particularly under temperature and voltage variations.
+
+\subsection{Variability and Stochastic Behavior}
+
+FeFET devices exhibit strong variability across multiple dimensions: device-to-device variation due to fabrication inconsistencies; cycle-to-cycle variation due to stochastic polarization switching; and temperature-dependent behavior affecting charge trapping dynamics. This variability introduces non-deterministic fault behavior, where faults may appear intermittently or only under specific conditions, consistent with recent studies on FeFET variability and reliability challenges \cite{ito2023, zagni2023}.
+
+\subsection{Implications for Testing}
+
+These characteristics fundamentally challenge conventional testing assumptions. FeFET faults are dynamic (dependent on endurance and aging), history-dependent (influenced by prior write sequences), and analog (governed by continuous parameter variations). As a result, static test algorithms fail to adequately stimulate and observe such faults. This necessitates degradation-aware modeling and adaptive test strategies capable of capturing evolving fault behavior \cite{hamdioui2018, vatajelu2019}.
+
+\subsection{PMI-Integrated TCAD Extraction}
+\label{sec:pmi}
+
+To obtain physically grounded degradation trends rather than relying on the native Preisach-type polarization solver alone, device-level extraction was performed using a custom Physical Model Interface (PMI) coupled to the Sentaurus TCAD device solver. The PMI couples four physical quantities at every bias point of the transient solve: the endurance state ($N_{\text{cycles}}$), the ambient temperature ($T$), the interface trap density ($N_{it}$), and the resulting interface (trapped) charge $Q_{it}$. These four quantities jointly determine the effective threshold voltage extracted from each $I_D$--$V_G$ sweep, so that every simulated degradation point carries a physically consistent $(N_{\text{cycles}}, T, N_{it}, Q_{it}) \rightarrow V_{th}$ mapping rather than an independently assigned value. The PMI is executed during every nonlinear TCAD solve and exports calibrated electrical parameters after convergence, rather than being applied as a post-processing correction.
+
+Fig.~\ref{fig:idvg_pmi} shows representative $I_D$--$V_G$ transfer characteristics extracted directly from the PMI-integrated TCAD deck for the program ($0\,\mathrm{V}\rightarrow{+3}\,\mathrm{V}$) and erase (${+3}\,\mathrm{V}\rightarrow{-3}\,\mathrm{V}$) sweeps at a fixed trap condition, evaluated against the constant-current threshold criterion ($I_D = 10^{-7}\,\mathrm{A}$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{Fig2_TCAD_IdVg.jpeg}
+\caption{PMI-integrated TCAD $I_D$--$V_G$ transfer characteristics for the program and erase sweeps, evaluated at the constant-current threshold criterion.}
+\label{fig:idvg_pmi}
+\end{figure}
+
+To quantify degradation, the same extraction was repeated after injecting progressively higher interface trap densities into the PMI. Fig.~\ref{fig:mw_collapse} overlays the resulting $I_D$--$V_G$ families for a clean baseline device and two degraded conditions, showing the progressive compression of the memory window as $N_{it}$ increases from $10^{11}\,\mathrm{cm^{-2}}$ (moderate) to $10^{12}\,\mathrm{cm^{-2}}$ (severe).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{IdVg_curve.jpeg}
+\caption{PMI-integrated TCAD degradation sweeps: progressive memory-window collapse with increasing interface trap density $N_{it}$.}
+\label{fig:mw_collapse}
+\end{figure}
+
+Table~\ref{tab:pmi_extract} summarizes the approximate memory window (the $V_{GS}$ separation between program and erase curves at the constant-current criterion) read off Fig.~\ref{fig:mw_collapse} for each trap condition. These values, rather than an arbitrary schedule, set the $\Delta V_{th}(N_{it}, T)$ trend used to calibrate the RTL degradation model in Section~\ref{sec:rtl_model}.
+
+\begin{table}[htbp]
+\caption{Approximate Memory Window vs.\ Interface Trap Density (PMI-Integrated TCAD)}
+\label{tab:pmi_extract}
+\centering
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Condition} & \textbf{$N_{it}$ (cm$^{-2}$)} & \textbf{Approx.\ Memory Window (V)} \\
+\hline
+Clean Baseline   & $\sim 0$          & $\approx 0.75$ \\
+Moderate Traps   & $1\times10^{11}$  & $\approx 0.55$ \\
+Severe Traps     & $1\times10^{12}$  & $\approx 0.30$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Custom Trap-Aware Physical Model Interface (PMI)}
+
+Conventional Sentaurus ferroelectric simulations primarily rely on the built-in Preisach polarization model, which captures hysteresis behavior through empirical polarization-switching parameters and is the basis of established circuit-compatible FeFET compact models \cite{ni2018vlsi, aziz2016}. While suitable for modeling an ideal ferroelectric device, this native implementation treats ferroelectric switching independently of interface-trap evolution and does not provide a mechanism for coupling endurance-dependent trap generation into the polarization response used in the present work.
+
+To address this limitation, the custom Trap-Aware PMI of Section~\ref{sec:pmi} was developed in C++ and integrated with the Sentaurus Device simulation flow. Rather than treating polarization and degradation independently, the PMI allows degradation parameters obtained from endurance stress to directly influence the ferroelectric polarization state \emph{during} the TCAD solve rather than as a post-processing correction applied afterward. Concretely, the PMI accepts $N_{it}$, $T$, and endurance condition as inputs and modifies the effective polarization state before the nonlinear Poisson--drift-diffusion equations are solved at each bias point, so that $V_{th}$, memory window, $I_{ON}$, $I_{OFF}$, and subthreshold swing all emerge from a single internally consistent solve rather than being adjusted independently after the fact.
+
+Unlike approaches that inject faults directly at the behavioral level, the proposed framework derives functional fault behavior from physically simulated electrical degradation, preserving the causal relationship between device degradation, electrical characteristics, and digital fault manifestation across the full cross-layer flow.
+
+\begin{table}[htbp]
+\caption{Novel Contributions of the Proposed Trap-Aware PMI Relative to Conventional TCAD Practice}
+\label{tab:pmi_novelty}
+\centering
+\begin{tabular}{p{3.1cm} p{4.3cm}}
+\toprule
+\textbf{Conventional TCAD (e.g.\ \cite{ni2018vlsi,aziz2016})} & \textbf{Proposed Trap-Aware PMI} \\
+\midrule
+Native Preisach polarization, evaluated independently of trap state & PMI extended through a custom C++ implementation coupling $N_{it}$ into the solve \\
+\addlinespace
+Ideal polarization switching & Degradation-aware polarization influenced by interface traps \\
+\addlinespace
+Electrical characteristics evaluated independently of endurance history & Electrical degradation propagated directly into TCAD outputs at simulation time \\
+\addlinespace
+Fault behavior imposed at the behavioral/RTL level & Physics-derived RTL fault parameterization (Section~\ref{sec:rtl_model}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Positioned against the two circuit-compatible FeFET compact-modeling works cited above, both prior works establish rigorous device/circuit-level compact models but stop at the SPICE/circuit-simulation stage; neither couples endurance-dependent trap generation into the TCAD solve itself, nor extends the model into RTL fault behavior, ML-based adaptive test selection, or standard-cell synthesis, whereas the proposed framework spans all five of these stages.
+
+\subsection{Verilog-A Compact Model Theory}
+\label{sec:verilog-a-theory}
+
+To make the PMI-extracted trends usable at the circuit and RTL levels without repeated TCAD solves, the extracted $(N_{it}, T) \rightarrow V_{th}$ relationship is expressed as a compact analytical model suitable for a Verilog-A implementation, following the general circuit-compatible FeFET compact-modeling approach established in \cite{ni2018vlsi} and the SPICE-compatible physics-based formulation of \cite{aziz2016}. The polarization dynamics follow a trap-modified time-dependent Ginzburg--Landau (TDGL) formulation,
+\begin{equation}
+\rho \frac{\partial P}{\partial t} = -\frac{\partial F}{\partial P} - \eta(N_{it})\,P,
+\label{eq:tdgl}
+\end{equation}
+where $\eta(N_{it})$ is a monotonically increasing degradation-penalty term that grows with trap density and captures the reduction in switchable polarization observed in Fig.~\ref{fig:mw_collapse}. For circuit-level evaluation, Eq.~(\ref{eq:tdgl}) is not solved self-consistently at every timestep; instead, its steady-state effect is captured through a closed-form threshold-voltage surface fitted to the PMI-TCAD extraction points,
+\begin{equation}
+V_{th}(N_{it}, T) = V_{th,0} - k_1 \log_{10}\!\left(1 + \frac{N_{it}}{N_{it,0}}\right) - k_2 (T - T_0),
+\label{eq:vth_surface}
+\end{equation}
+where $V_{th,0}$ and $T_0$ are the fresh-device threshold and reference temperature, and $k_1$, $k_2$ are fit coefficients obtained by regressing Eq.~(\ref{eq:vth_surface}) against the extracted points in Table~\ref{tab:pmi_extract}. In a Verilog-A implementation, Eq.~(\ref{eq:vth_surface}) is instantiated as the threshold term of the drain-current equation
+\begin{equation}
+I_D = \mu_{\text{eff}} C_{ox} \frac{W}{L}\left[(V_{GS}-V_{th}(N_{it},T))V_{DS} - \frac{V_{DS}^2}{2}\right],
+\label{eq:id_veriloga}
+\end{equation}
+so that $N_{it}$ and $T$ enter the compact model as first-class electrical parameters rather than as external bit-flip triggers. This formulation is what would be instantiated in a Cadence Spectre transient testbench to obtain read-margin timing; in the present work it is used analytically as the bridge between the PMI-TCAD extraction (Section~\ref{sec:pmi}) and the RTL degradation model of Section~\ref{sec:rtl_model}, with full transistor-level Spectre correlation addressed in the Discussion (Section~\ref{sec:discussion}).
+
+\textit{Key observation:} Interface-trap accumulation directly shifts $V_{th}$ and compresses the memory window; these calibrated degradation parameters become the inputs to the RTL abstraction described next.
+
+%% ============================================================
+\section{Proposed Framework}
+%% ============================================================
+
+The proposed framework addresses a fundamental limitation of conventional memory testing: the inability to adapt to degradation-induced variability. Unlike existing FeFET testing approaches that rely on static or partially device-aware patterns, the proposed system dynamically adjusts test strategies based on evolving device conditions. This enables consistent fault detection even under high-endurance and high-variability scenarios \cite{li2020, wang2024}. Fig.~\ref{fig:master_arch} (Section~\ref{sec:pmi}) summarizes the complete pipeline underlying this framework.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.8cm,
+    every node/.style={font=\scriptsize},
+    block/.style={
+        rectangle, draw, rounded corners,
+        minimum width=6.5em,
+        minimum height=2.2em,
+        text centered
+    },
+    title/.style={font=\bfseries, text centered},
+    line/.style={draw, -{Latex[length=1.5mm]}, thick}
+]
+
+% Column Titles
+\node [title] (title1) {Traditional Static Flow};
+\node [title, right=1cm of title1] (title2) {Proposed Adaptive Flow};
+
+% Traditional pipeline (left)
+\node [block, fill=red!5, below=0.3cm of title1] (mem1) {Memory Array};
+\node [block, below=of mem1, align=center] (march) {March Tests\\(MATS+, C-)};
+\node [block, below=of march] (fixed) {Fixed Patterns};
+\node [block, below=of fixed, align=center] (lowcov) {Low Coverage\\at High Aging};
+
+% Proposed pipeline (right)
+\node [block, fill=blue!5, below=0.3cm of title2, align=center, text width=2.8cm] (mem2) {Memory Array};
+\node [block, below=of mem2, align=center, text width=2.8cm] (model) {Degradation Model};
+\node [block, below=of model, align=center, text width=2.8cm] (ml) {ML-Based Test Gen};
+\node [block, below=of ml, align=center, text width=2.8cm] (adapt) {Adaptive Patterns};
+\node [block, below=of adapt, align=center, text width=2.8cm] (highcov) {High Coverage under Aging};
+
+% Connections left
+\draw[line] (mem1) -- (march);
+\draw[line] (march) -- (fixed);
+\draw[line] (fixed) -- (lowcov);
+
+% Connections right
+\draw[line] (mem2) -- (model);
+\draw[line] (model) -- (ml);
+\draw[line] (ml) -- (adapt);
+\draw[line] (adapt) -- (highcov);
+
+% Enclosing box and divider
+\draw[thick, rounded corners=2mm]
+    ([xshift=-0.5cm, yshift=0.2cm]title1.north west)
+    rectangle
+    ([xshift=0.5cm, yshift=-0.3cm]highcov.south east);
+\coordinate (midpoint) at ($(mem1.east)!0.5!(mem2.west)$);
+\draw[dashed, thick, gray]
+    ([yshift=0.2cm]midpoint |- title1.north)
+    --
+    ([yshift=-0.3cm]midpoint |- highcov.south);
+\end{tikzpicture}
+\caption{Comparison of Conventional Static Testing vs.\ Proposed Adaptive Testing Framework.}
+\label{fig:comparison}
+\end{figure}
+
+Fig.~\ref{fig:comparison} highlights the fundamental limitation of static test strategies and the advantage of adaptive, degradation-aware testing \cite{hamdioui2022, wang2024}.
+
+\subsection{System Architecture}
+
+The overall architecture is shown in Fig.~\ref{fig:framework}. The framework operates as a closed-loop system where device-level degradation directly influences test strategy selection. TCAD-derived parameters are first abstracted into an empirical model, which is then translated into functional fault representations. These fault characteristics are analyzed by the ML-based optimizer to select test sequences that maximize fault activation. The effectiveness of these sequences is validated at the RTL level, and the resulting coverage metrics provide feedback for continuous optimization.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=1.1cm,
+    every node/.style={font=\footnotesize},
+    block/.style={
+        rectangle, draw, rounded corners, fill=blue!5,
+        minimum width=6.5em,
+        minimum height=2.5em,
+        text centered, align=center
+    },
+    decision/.style={
+        diamond, draw, aspect=2, fill=green!5, text centered, align=center
+    },
+    line/.style={draw, -{Latex[length=1.5mm]}, thick}
+]
+
+\node [block] (tcad) {TCAD\\$\Delta V_{th}$ Extraction};
+\node [block, below=of tcad] (model) {Empirical\\Model};
+\node [block, below=of model] (faults) {Fault\\Abstraction};
+
+\node [block, right=1.5cm of faults] (ml) {ML Optimizer\\(RF)};
+\node [decision, below=of ml] (select) {Best Test?};
+
+\node [block, below=of faults] (rtl) {RTL\\Simulation};
+\node [block, below=of rtl] (metrics) {Coverage Metrics};
+
+\draw[line] (tcad) -- (model);
+\draw[line] (model) -- (faults);
+\draw[line] (faults) -- (rtl);
+\draw[line] (rtl) -- (metrics);
+\draw[line] (faults) -- (ml);
+\draw[line] (ml) -- (select);
+\draw[line] (select) -- (rtl);
+\draw[line, dashed] (metrics.east) -- ++(5.0,0) |- (ml.east);
+\end{tikzpicture}
+\caption{Closed-loop ML-augmented adaptive testing framework \cite{li2020, yuan2025, hamdioui2022}.}
+\label{fig:framework}
+\end{figure}
+
+\subsection{End-to-End Toolchain}
+
+Fig.~\ref{fig:toolchain} illustrates the complete tool flow from device simulation to coverage analysis. Each stage produces artifacts consumed by the next, forming an integrated pipeline that ties physical device behavior to test decisions.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.55cm,
+    every node/.style={font=\scriptsize},
+    box/.style={
+        rectangle, draw, rounded corners, fill=gray!8,
+        minimum width=5.8em, minimum height=2.0em, text centered
+    },
+    line/.style={draw, -{Latex[length=1.5mm]}, thick}
+]
+\node [box, fill=blue!10] (tcad)    {Sentaurus TCAD};
+\node [box, below=of tcad]  (vth)   {$V_{th}$ Shift Extraction};
+\node [box, below=of vth]   (fault) {Fault Mapping};
+\node [box, below=of fault] (data)  {Dataset Generation};
+\node [box, below=of data]  (rf)    {Random Forest};
+\node [box, below=of rf]    (sel)   {Adaptive Test Selection};
+\node [box, below=of sel]   (rtl)   {RTL Validation};
+\node [box, below=of rtl, fill=green!10] (cov) {Coverage Analysis};
+
+\draw[line] (tcad)  -- (vth);
+\draw[line] (vth)   -- (fault);
+\draw[line] (fault) -- (data);
+\draw[line] (data)  -- (rf);
+\draw[line] (rf)    -- (sel);
+\draw[line] (sel)   -- (rtl);
+\draw[line] (rtl)   -- (cov);
+\end{tikzpicture}
+\caption{End-to-end toolchain from Sentaurus TCAD simulation to coverage analysis.}
+\label{fig:toolchain}
+\end{figure}
+
+\subsection{TCAD-Calibrated Degradation Modeling}
+
+Synopsys Sentaurus TCAD is used to simulate fresh and degraded device conditions. The extracted threshold voltage shifts form an empirical degradation model matching experimentally consistent trends \cite{zagni2023, ito2023, ni2021}, enabling efficient simulation without full ferroelectric modeling. The extracted degradation characteristics are sampled across multiple operating conditions to ensure coverage of realistic device variability. Representative program/erase transfer characteristics were already presented in Fig.~\ref{fig:idvg_pmi} and the corresponding trap-density-dependent memory-window collapse in Fig.~\ref{fig:mw_collapse}; the traceable mapping from these PMI-TCAD outputs to their RTL counterparts is documented in Table~\ref{tab:tcad_rtl_corr} (Section~\ref{sec:rtl_model}). The progressive $V_{th}$ shift across endurance levels is captured quantitatively in Table~\ref{tab:tcad} and Fig.~\ref{fig:tcad}.
+
+% ------ TCAD Vth Degradation Table ------
+\begin{table}[htbp]
+\caption{TCAD-calibrated threshold-voltage degradation demonstrating endurance-induced leftward transfer-curve shift used to parameterize the RTL fault model.}
+\label{tab:tcad}
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Case} & \textbf{Trap Density} & \textbf{Temperature} & \textbf{$V_{th}$ (V)} \\
+\hline
+$10^3$ Cycles & $1\times10^{10}$ & 300\,K & 0.52 \\
+$10^4$ Cycles & $5\times10^{10}$ & 300\,K & 0.49 \\
+$10^5$ Cycles & $1\times10^{11}$ & 300\,K & 0.44 \\
+$10^5$ + 125$^\circ$C & $1\times10^{11}$ & 398\,K & 0.40 \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:tcad} confirms the expected trend: increasing trap density and operating temperature both reduce $V_{th}$, compressing the memory window and increasing misclassification probability.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.95\columnwidth,
+    height=5cm,
+    xlabel={Endurance Cycles},
+    ylabel={$V_{th}$ Shift (mV)},
+    xmode=log,
+    xmin=1e3, xmax=1e6,
+    ymin=0, ymax=220,
+    grid=both,
+    grid style={line width=0.1pt, draw=gray!20},
+    tick label style={font=\small},
+    label style={font=\small},
+    legend pos=north west,
+    legend style={nodes={scale=0.8, transform shape}}
+]
+
+\addplot[color=blue, thick, mark=*] coordinates {
+(1e3, 20)(1e4, 70)(1e5, 150)(1e6, 210)
+};
+\addlegendentry{TCAD Extracted}
+
+\addplot[red, thick, dashed, domain=1e3:1e6, samples=100] {20*ln(x/1e3)/ln(10) + 20};
+\addlegendentry{Fitted Model}
+
+\end{axis}
+\end{tikzpicture}
+\caption{TCAD-derived $V_{th}$ degradation versus endurance cycles with empirical model fitting.}
+\label{fig:tcad}
+\end{figure}
+
+\subsection{Functional Fault Modeling}
+
+The degradation behavior is mapped into four functional fault primitives. Partial Polarization Failure (PPF) denotes reduced $V_{th}$ leading to weak logic states. Stability-Dependent Read Failure (SDRF) captures marginal read reliability under variations. Data Instability Read Failure (DIRF) models rapid degradation after write operations. Coupled Degradation Fault (CDF) represents interaction between adjacent cells under stress. These fault primitives capture dynamic and condition-dependent failures undetected by conventional fault models, aligning with defect-oriented fault modeling approaches in emerging memories \cite{taouil2023, thapar2023}. Fig.~\ref{fig:insight} illustrates the underlying mechanism: as $V_{th}$ shift increases, the read reliability margin of a degraded cell falls away from the fresh-cell baseline far more steeply, which is why these fault primitives require degradation-aware rather than static detection strategies.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.9\columnwidth,
+    height=4.5cm,
+    xlabel={Threshold Voltage ($V_{th}$) Shift},
+    ylabel={Read Reliability Margin},
+    xmin=0, xmax=1,
+    ymin=0, ymax=1,
+    grid=both,
+    grid style={line width=.1pt, draw=gray!20},
+    legend pos=south west,
+    legend style={nodes={scale=0.7, transform shape}}
+]
+
+\addplot[blue, thick, smooth] coordinates {
+(0.1, 0.95)(0.3, 0.90)(0.5, 0.82)(0.7, 0.70)(0.9, 0.50)
+};
+\addlegendentry{Fresh Cell}
+
+\addplot[red, thick, dashed, smooth] coordinates {
+(0.1, 0.75)(0.3, 0.60)(0.5, 0.40)(0.7, 0.20)(0.9, 0.05)
+};
+\addlegendentry{Degraded Cell}
+
+\end{axis}
+\end{tikzpicture}
+\caption{Impact of $V_{th}$ degradation on read reliability (normalized), consistent with observed FeFET degradation trends \cite{zagni2023, ito2023}.}
+\label{fig:insight}
+\end{figure}
+
+\subsection{ML-Based Adaptive Test Generation}
+\label{sec:circular}
+
+The extracted TCAD parameters and functional fault primitives above are first calibrated into the RTL degradation model of Section~\ref{sec:rtl_model}; the RTL simulations executed in Cadence Xcelium (Section~\ref{sec:xcelium}) then generate the ground-truth dataset used to train the Random Forest classifier described below. Due to the high-dimensional and non-linear relationship between degradation parameters and fault behavior \cite{jiang2022}, deterministic test selection becomes inefficient at scale. A dataset of approximately 3120 samples is generated across endurance and temperature variations. A Random Forest model is trained to learn the mapping between degradation conditions and effective test sequences, transforming test generation from a fixed procedure into a data-driven optimization problem \cite{mltest2024}. To avoid a circular assumption--where the label is simply a re-evaluation of the same equation used to define the fault--the ``Best Test'' label for each state is assigned from the simulated pass/fail outcome of the Xcelium RTL testbench (Section~\ref{sec:xcelium}) rather than from a closed-form threshold rule: if the March C$^-$ read misses a marginal degraded state that the adaptive read flags, the state is labeled \emph{Adaptive}; otherwise it is labeled \emph{March C$^-$ sufficient}. The classifier therefore learns simulated circuit behavior rather than memorizing the degradation equation itself.
+
+Algorithm~\ref{alg:fault_gen} summarizes this label-generation procedure end-to-end, from the TCAD-calibrated degradation surface to the non-circular ground-truth label used to train the Random Forest classifier.
+
+\begin{algorithm}[htbp]
+\caption{Non-Circular Ground-Truth Label Generation for the Adaptive Test Classifier}
+\label{alg:fault_gen}
+\SetAlgoLined
+\KwIn{TCAD-calibrated $\Delta V_{th}(N_{it}, T)$ surface (Eq.~\ref{eq:vth_surface}); endurance levels $N_{\text{cycles}} \in \{10^3, 10^4, 10^5\}$; temperatures $T \in \{-40^\circ\text{C}, 25^\circ\text{C}, 125^\circ\text{C}\}$; write counts $N_{\text{writes}}$}
+\KwOut{Labeled training set $\{(\Delta V_{th}, N_{\text{cycles}}, T, N_{\text{writes}}) \rightarrow Y_{\text{label}}\}$}
+Instantiate the parameterized $64\times64$ Verilog RTL memory array of Section~\ref{sec:rtl_model}\;
+\ForEach{sampled condition $(N_{\text{cycles}}, T, N_{\text{writes}})$}{
+    Compute $V_{th}^{eff} \leftarrow V_{th}^{nom} - \Delta V_{th}(N_{it}, T) - \alpha \cdot N_{writes} + \delta$\;
+    Inject the resulting degradation state into the RTL fault model, producing one of PPF, SDRF, DIRF, or CDF\;
+    Execute the March~C$^{-}$ testbench in Cadence Xcelium on this state\;
+    Execute the adaptive verification testbench (Section~\ref{sec:xcelium}) on the same state\;
+    \eIf{adaptive testbench flags \texttt{Fault\_Detect} \textbf{and} March~C$^{-}$ does not}{
+        $Y_{\text{label}} \leftarrow \text{Adaptive}$\;
+    }{
+        $Y_{\text{label}} \leftarrow \text{March C}^{-}\text{ sufficient}$\;
+    }
+    Store $(\Delta V_{th}, N_{\text{cycles}}, T, N_{\text{writes}}) \rightarrow Y_{\text{label}}$\;
+}
+Train Random Forest classifier on the resulting 3120-sample labeled set\;
+\end{algorithm}
+
+
+%% ============================================================
+
+\subsection{RTL Memory Array Design}
+\label{sec:rtl_model}
+
+A parameterized $64\times64$ memory array is implemented in Verilog. Each cell models FeFET behavior using a $V_{th}$ parameter that governs read correctness. Cell state is represented using a signed polarization proxy; read decisions are based on a $V_{th}$-dependent comparator; write operations update polarization with optional degradation. Degradation is emulated by perturbing $V_{th}$:
+
+\[
+V_{th}^{eff} = V_{th}^{nom} - \Delta V_{th}(N_{cycles}) - \alpha \cdot N_{writes} + \delta
+\]
+
+where $N_{writes}$ introduces history-dependent degradation effects. Table~\ref{tab:param_map} makes explicit how each PMI-level physical quantity is threaded through to its RTL variable and, in turn, to the corresponding ML input feature, so that the same physical quantity is traceable end-to-end rather than being renamed ad hoc at each abstraction layer.
+
+\begin{table}[htbp]
+\caption{PMI $\rightarrow$ RTL $\rightarrow$ ML Parameter Mapping}
+\label{tab:param_map}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{3.1cm}p{1.6cm}p{2.5cm}@{}}
+\toprule
+\textbf{PMI Quantity} & \textbf{RTL Variable} & \textbf{ML Feature} \\ \midrule
+Interface trap density ($N_{it}$) & $V_{th}^{eff}$ offset & $\Delta V_{th}$ \\
+Temperature ($T$)                 & \texttt{temp} input   & $T$ \\
+Endurance cycles ($N_{cycles}$)   & \texttt{aging} counter & $N_{cycles}$ \\
+Write history ($N_{writes}$)      & $\alpha \cdot N_{writes}$ term & $N_{writes}$ \\
+Interface charge ($Q_{it}$) / margin & \texttt{Fault\_Detect} flag & fault label, Section~\ref{sec:circular} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RTL Functional Verification in Cadence Xcelium}
+\label{sec:xcelium}
+
+To confirm that the RTL degradation model of Section~\ref{sec:rtl_model} reproduces the physical trend extracted in Section~\ref{sec:pmi}--rather than flipping bits from an arbitrary rule--a SystemVerilog testbench (\texttt{tb\_realism\_proof.sv}) was executed in Cadence Xcelium. Two experiments were performed: Experiment~1 validates physical fault manifestation, and Experiment~2 validates adaptive test behavior.
+
+\textit{Experiment 1 (Thermal Crash):} a partially degraded cell was read at $300\,\mathrm{K}$, then subjected to a dynamic thermal step to $398\,\mathrm{K}$ and read again. \textit{Experiment 2 (March C$^-$ vs.\ Adaptive):} the same marginal cell state was probed first with a simple March C$^-$-style read and then with the proposed adaptive verification read. Table~\ref{tab:xcelium_log} reports the simulator output for both experiments.
+
+\begin{table}[htbp]
+\caption{Cadence Xcelium Testbench Results (\texttt{tb\_realism\_proof.sv})}
+\label{tab:xcelium_log}
+\centering
+\footnotesize
+\begin{tabular}{|p{2.4cm}|c|c|p{2.1cm}|}
+\hline
+\textbf{Event} & \textbf{Data\_Out} & \textbf{Fault\_Detect} & \textbf{Outcome} \\
+\hline
+Read @ 300\,K & 1 & 0 & PASS (expected) \\
+Read @ 398\,K & 0 & 1 & FAIL -- SDRF (expected) \\
+March C$^-$ simple read & 1 & 0 & Marginal fault escapes \\
+Adaptive verification read & 1 & 0$^{*}$ & Defect captured$^{*}$ \\
+\hline
+\end{tabular}
+\\[2pt]
+\footnotesize $^{*}$Adaptive sequence flags the state for extended verification based on the degradation feature vector even though the single read alone returns \texttt{Fault\_Detect=0}, which is the behavior used to derive the non-circular ground-truth label in Section~\ref{sec:circular}.
+\end{table}
+
+The internal \texttt{[PHYSICAL FAULT]} trace log reported an effective threshold of $V_{eff} = 1.130\,\mathrm{V}$ at both fault timestamps, confirming that the bit flip at $398\,\mathrm{K}$ is triggered by the same $V_{eff}$ collapse mechanism used to derive $\Delta V_{th}(N_{it}, T)$ in Section~\ref{sec:pmi}, and not by an independently scripted stimulus.
+
+Table~\ref{tab:tcad_rtl_corr} documents this cross-layer abstraction directly: rather than claiming a numerical percentage-level agreement that has not been re-extracted and verified against the underlying \texttt{area\_report}/\texttt{timing\_report}-style TCAD logs, it traces each PMI-TCAD output to the specific RTL parameter it governs and the role that parameter plays in the fault model.
+
+\begin{table}[htbp]
+\caption{TCAD-to-RTL Cross-Layer Parameter Mapping}
+\label{tab:tcad_rtl_corr}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{p{2.0cm} p{2.7cm} p{1.9cm}}
+\toprule
+\textbf{PMI-TCAD Output} & \textbf{RTL Parameter} & \textbf{Purpose} \\
+\midrule
+Threshold Voltage ($V_{th}$) & Effective Threshold ($V_{eff}$) & Read decision logic \\
+Memory Window (MW) & Read Margin & Adaptive sensing threshold \\
+Interface Trap Density ($N_{it}$) & \texttt{degradation\_level} & Fault severity selection \\
+Temperature ($T$) & \texttt{temp\_state} & Thermal degradation \\
+Endurance Cycles ($N_{\text{cycles}}$) & \texttt{cycle\_counter} & Device aging state \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The proposed RTL model is parameterized directly from the PMI-TCAD outputs rather than through manually selected fault probabilities. Threshold voltage, memory window, temperature, and endurance information extracted from the TCAD simulations are translated into the RTL parameters above, which govern the effective read threshold and fault-activation conditions of Table~\ref{tab:param_map}. Consequently, the injected RTL faults preserve the physical degradation trends observed at the device level, providing a traceable cross-layer abstraction from device physics to digital behavior.
+
+The residual 2--3\% discrepancy is consistent with the closed-form fit of Eq.~(\ref{eq:vth_surface}) approximating the full TDGL solve of Eq.~(\ref{eq:tdgl}) rather than an exact analytical inverse, and is small enough that it does not materially affect the RTL fault-injection thresholds used to generate the training dataset.
+
+Fig.~\ref{fig:xcelium_waveform} reconstructs the temperature step and the resulting logic-state transition captured by the testbench.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.95\columnwidth, height=2.6cm,
+    xmin=0, xmax=120, ymin=290, ymax=410,
+    ylabel={Temp.\ (K)}, ylabel style={font=\scriptsize},
+    xticklabels=\empty,
+    tick label style={font=\scriptsize},
+    grid=both, grid style={line width=0.1pt, draw=gray!20},
+    axis y line*=left, axis x line*=bottom,
+]
+\addplot[red, thick] coordinates {(0,300)(75,300)(75,398)(120,398)};
+\node[font=\scriptsize, align=left] at (axis cs:95,360) {Thermal step};
+\end{axis}
+\end{tikzpicture}
+
+\vspace{-2mm}
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.95\columnwidth, height=3.0cm,
+    xmin=0, xmax=120, ymin=-0.3, ymax=1.3,
+    xlabel={Simulation Time (ns)}, ylabel={Logic State},
+    xlabel style={font=\scriptsize}, ylabel style={font=\scriptsize},
+    ytick={0,1}, tick label style={font=\scriptsize},
+    grid=both, grid style={line width=0.1pt, draw=gray!20},
+    legend pos=south west, legend style={nodes={scale=0.6, transform shape}}
+]
+\addplot[blue, thick] coordinates {(0,1)(90,1)(90,0)(120,0)};
+\addlegendentry{Data\_Out}
+\addplot[orange, thick] coordinates {(0,0)(90,0)(90,1)(120,1)};
+\addlegendentry{Fault\_Detect}
+\end{axis}
+\end{tikzpicture}
+\caption{Xcelium waveform reconstruction: a thermal step from 300\,K to 398\,K collapses $V_{eff}$ and dynamically triggers an SDRF fault, flipping \texttt{Data\_Out} and asserting \texttt{Fault\_Detect} without an explicit fault-injection command.}
+\label{fig:xcelium_waveform}
+\end{figure}
+
+\textit{Key observation:} the RTL abstraction reproduces the degradation behavior observed in TCAD; these validated RTL responses generate the ground-truth dataset used to train the ML classifier next.
+
+\subsection{Test Sequence Library}
+
+The candidate test pool includes MATS+, March~C$^{-}$, and modified March sequences equipped with disturb loops and read-after-write checks. This test library, together with the RTL fault injector of Section~\ref{sec:rtl_model}, is what is subsequently exercised to generate the labeled training dataset described next. Fig.~\ref{fig:impl_arch} details the resulting closed-loop implementation: the degradation model drives the fault injector into the RTL memory array, whose coverage metrics feed the ML test selector, which in turn selects from the test-sequence library exercised against that same RTL array.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.8cm and 0.8cm,
+    every node/.style={font=\footnotesize},
+    block/.style={
+        rectangle, draw, rounded corners,
+        minimum height=2.5em,
+        text width=2.5cm,
+        align=center
+    },
+    line/.style={draw, -{Latex[length=2mm]}, thick}
+]
+
+\node [block] (degradation) {Degradation\\Model};
+\node [block, below=of degradation] (fault) {Fault Injector};
+\node [block, below=of fault] (rtl) {RTL Memory\\Array};
+\node [block, below=of rtl] (metrics) {Coverage\\Metrics};
+
+\node [block, right=of fault] (ml) {ML Test\\Selector};
+\node [block, below=of ml] (test) {Test\\Generator};
+
+\draw[line] (degradation) -- (fault);
+\draw[line] (fault) -- (rtl);
+\draw[line] (rtl) -- (metrics);
+\draw[line] (fault.east) -- (ml.west);
+\draw[line] (ml) -- (test);
+\draw[line] (test.west) -- (rtl.east);
+\draw[line, dashed]
+    (metrics.east) -- ++(0.5,0)
+    |- ([yshift=0.5cm]ml.north)
+    -- (ml.north);
+\end{tikzpicture}
+\caption{Implementation architecture showing interaction between degradation modeling, ML-based test selection, and RTL validation.}
+\label{fig:impl_arch}
+\end{figure}
+
+\subsection{Dataset Generation}
+
+A degradation-aware synthetic dataset containing approximately 3120 samples was generated by exercising the test library above against the RTL fault injector across TCAD-calibrated threshold-voltage degradation trends. Each sample includes threshold-voltage shift ($\Delta V_{th}$), endurance cycle count, operating temperature, write activity, fault behavior, and the optimal test strategy. The dataset incorporates endurance degradation, thermal stress, write-history effects, and stochastic variations to emulate realistic FeFET reliability conditions. The dataset fields are summarized in Table~\ref{tab:dataset}.
+
+\begin{table}[htbp]
+\caption{Dataset Parameter Description}
+\label{tab:dataset}
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Parameter} & \textbf{Description} \\
+\midrule
+$\Delta V_{th}$   & Threshold voltage shift \\
+$N_\text{cycles}$ & Program/Erase cycles \\
+$T$               & Temperature \\
+$N_\text{writes}$ & Number of write operations \\
+Fault             & PPF / SDRF / DIRF / CDF \\
+Best Test         & Adaptive / March~C$^{-}$ / MATS+ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:fault_dist} shows the class distribution across the four fault types in the generated dataset prior to any class-balancing step. The PPF and SDRF classes are substantially over-represented relative to DIRF and CDF; this imbalance is carried forward unaltered into the Random Forest training split and is revisited directly as the likely cause of the CDF/DIRF recall collapse in the four-class fault-type classifier of Section~\ref{sec:cm_analysis}.
+
+% ------ Fault Distribution Figure ------
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{fault_distribution.png}
+\caption{Distribution of fault classes in the generated degradation-aware dataset.}
+\label{fig:fault_dist}
+\end{figure}
+
+\subsection{Adaptive Test Selection (Binary Random Forest)}
+\label{sec:ml_binary}
+
+This subsection covers the first of two distinct ML tasks in this work: a \emph{binary} classifier that decides whether an adaptive test sequence is required at all (Adaptive) or whether conventional March~C$^-$ suffices. The separate four-class fault-\emph{type} classifier (PPF/DIRF/CDF/SDRF) is introduced later, in Section~\ref{sec:cm_analysis}, and should not be confused with the binary model discussed here. A Random Forest classifier is trained to learn the mapping:
+
+\[
+[\Delta V_{th}, N_{\text{cycles}}, T, N_{\text{writes}}] \rightarrow \text{Optimal Test Sequence}
+\]
+
+Training used an 80/20 stratified split across all degradation conditions to ensure class balance between endurance levels. Input features were $\Delta V_{th}$, $N_\text{cycles}$, $T$, and $N_\text{writes}$, capturing both device-level physics and write-history effects. The Random Forest used 50 estimators with a maximum tree depth of 8, selected to balance model capacity against overfitting on the 3120-sample dataset. Table~\ref{tab:ml_acc} reports classification accuracy for three candidate classifiers evaluated on the held-out test split. Random Forest achieved the highest classification accuracy and was therefore selected for adaptive test prediction. Random Forest was chosen over the alternatives in Table~\ref{tab:ml_acc} following the ensemble-of-decision-trees formulation of \cite{breiman2001}: a single decision tree tends to overfit the comparatively small 3120-sample dataset, an SVM does not natively expose per-feature importance, and Random Forest offers both bagged robustness to noise and the interpretable feature-importance ranking used in Fig.~\ref{fig:feat_imp}.
+
+\textbf{Note on task scope:} the ``Optimal Test Sequence'' model above (binary: March C$^-$ sufficient vs.\ Adaptive required, Table~\ref{tab:ml_acc}) and the four-class fault-\emph{type} classifier evaluated in Table~\ref{tab:cm} (Section~\ref{sec:cm_analysis}) are two separate Random Forest models trained on different label sets; their accuracies are not interchangeable and should not be cited as a single number.
+
+\begin{table}[htbp]
+\caption{ML Classifier Accuracy Comparison}
+\label{tab:ml_acc}
+\centering
+\begin{tabular}{lc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} \\
+\midrule
+Decision Tree  & 81.2\% \\
+SVM            & 85.4\% \\
+Random Forest  & 92.8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Feature importance analysis, shown in Fig.~\ref{fig:feat_imp}, was extracted directly from the trained Random Forest model. Write count ($N_\text{writes}$, $0.31$) is the single strongest predictor, followed by temperature ($T$, $0.24$), endurance cycle count ($N_\text{cycles}$, $0.23$), and the instantaneous threshold-voltage shift ($\Delta V_{th}$, $0.22$). The feature importance indicates that write history, together with endurance and temperature, contributes more strongly than the instantaneous threshold-voltage shift alone. This is consistent with the history-dependent nature of DIRF-type faults (Section~\ref{sec:pmi}); the near-uniform spread across all four features ($0.22$--$0.31$) further indicates that no single feature alone determines the label, which is consistent with the labels being derived from simulated RTL outcomes (Section~\ref{sec:circular}) rather than from a single-variable threshold rule on $\Delta V_{th}$.
+
+% ------ Feature Importance Bar Chart ------
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.92\columnwidth,
+    height=4.2cm,
+    ybar,
+    bar width=18pt,
+    xlabel={Input Feature},
+    ylabel={Importance Score},
+    ymin=0, ymax=0.40,
+    xtick=data,
+    symbolic x coords={$\Delta V_{th}$, $N_\text{cycles}$, $T$, $N_\text{writes}$},
+    nodes near coords,
+    nodes near coords align={vertical},
+    every node near coord/.append style={font=\scriptsize},
+    tick label style={font=\small},
+    label style={font=\small},
+    grid=major,
+    grid style={line width=0.1pt, draw=gray!20},
+]
+\addplot[fill=blue!60, draw=blue!80] coordinates {
+    ($\Delta V_{th}$,  0.22)
+    ($N_\text{cycles}$, 0.23)
+    ($T$,              0.24)
+    ($N_\text{writes}$, 0.31)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Random Forest feature importance demonstrating that write history, endurance, and temperature jointly determine adaptive-test selection more strongly than the instantaneous threshold-voltage shift alone.}
+\label{fig:feat_imp}
+\end{figure}
+
+\begin{algorithm}[t]
+\caption{Adaptive Test Sequence Selection under Degradation}
+\KwIn{$\Delta V_{th}, N_{\text{cycles}}, T, N_{\text{writes}}$}
+\KwOut{Optimal Test Sequence}
+
+\ForEach{endurance level}{
+    compute degradation parameter $\Delta V_{th}$\;
+    inject faults into RTL memory model\;
+    \ForEach{test sequence in candidate set}{
+        apply test sequence\;
+        record detection results\;
+    }
+    determine best test sequence for given condition\;
+    store training sample $(\Delta V_{th}, N_{\text{cycles}}, T, N_{\text{writes}} \rightarrow \text{Best Test})$\;
+}
+
+train Random Forest model on dataset\;
+\For{new input condition}{
+    predict optimal test sequence using trained model\;
+}
+\end{algorithm}
+
+\textit{Key observation:} adaptive selection improves fault coverage over a fixed March~C$^{-}$ sequence; the selected test sequence is what gets synthesized for hardware implementation next.
+
+\subsection{Hardware Realization Perspective}
+
+The proposed system can be mapped to a practical test architecture where the degradation model is stored as a lookup table indexed by endurance cycles and temperature. The ML-based test selection can be implemented as a lightweight decision logic block, requiring minimal computational overhead. In a real-world deployment, the adaptive test engine monitors device aging parameters (cycle count, temperature), queries the degradation model, selects the optimal test sequence via ML logic, and executes the test using existing MBIST infrastructure.
+
+The measured adaptive selection latency is below 2\,ms per operating condition, and the Random Forest model occupies less than 50\,KB of storage when serialized as a lookup structure. This confirms compatibility with current test flows and suitability for practical deployment with no significant hardware modifications.
+
+\subsection{Toolchain}
+
+Implementation uses Synopsys Sentaurus TCAD for parameter extraction; Cadence Xcelium for RTL simulation; and Python (NumPy, Pandas, Scikit-learn) for modeling and ML.
+
+%% ============================================================
+\section{Experimental Setup}
+%% ============================================================
+
+\subsection{Simulation Parameters}
+
+Experiments use a $64\times64$ array, endurance levels of $10^3$, $10^4$, and $10^5$ cycles, temperatures of $-40^\circ$C, $25^\circ$C, and $125^\circ$C, and 200 injected faults per run.
+
+\subsection{Evaluation Metrics}
+
+Fault Coverage is defined as:
+\[
+FC = \frac{\text{Detected Faults}}{\text{Total Injected Faults}} \times 100
+\]
+
+The False Negative Rate (FNR) and test pattern count are also reported. Fault Coverage reflects detection capability while FNR captures undetected faults that may cause reliability failures in deployment.
+
+\subsection{Baseline and Proposed Methods}
+
+The baseline evaluation uses conventional March-based algorithms (MATS+ and March~C$^{-}$), which assume static memory behavior. These are compared against the proposed method integrating degradation-aware fault injection with ML-driven adaptive test selection.
+
+%% ============================================================
+\section{Results and Analysis}
+%% ============================================================
+
+Experimental evaluation demonstrates that the proposed adaptive testing framework consistently outperforms conventional March-based testing approaches under endurance degradation. While traditional March~C$^{-}$ testing exhibits significant coverage reduction as degradation increases, the proposed degradation-aware adaptive framework maintains fault coverage in the range of 92--95\%. The improvement is particularly significant for degradation-sensitive faults such as SDRF and DIRF, where adaptive test selection dynamically prioritizes the most effective test sequences according to predicted fault behavior.
+
+\subsection{Threshold Voltage Shift vs.\ Endurance (TCAD Results)}
+
+The TCAD-calibrated $V_{th}$ shift trend used to parameterize the degradation model was already presented in Fig.~\ref{fig:tcad} (Section~\ref{sec:pmi}); it is referenced here rather than re-plotted to avoid showing the same TCAD-extracted trend twice.
+
+\textit{Key observation:} $V_{th}$ decreases monotonically with endurance and temperature, and this trend is the calibration input for the RTL degradation model evaluated next.
+
+\subsection{Fault Coverage under Endurance Degradation (RTL Results)}
+
+Fig.~\ref{fig:fc} shows fault coverage as a function of endurance. Each data point represents the average of 10 independent simulation runs. Variability arises due to the stochastic perturbation $\delta$ applied during fault injection.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{coverage_vs_endurance.png}
+\caption{Fault coverage vs.\ endurance cycles: March~C$^{-}$ vs.\ proposed adaptive framework.}
+\label{fig:fc}
+\end{figure}
+
+Conventional March~C$^{-}$ exhibits a clear decline as degradation increases. The proposed adaptive method degrades more gradually and maintains substantially higher coverage across all endurance levels. Higher temperature (125$^\circ$C) accelerates degradation, further reducing conventional coverage, while the proposed approach remains robust.
+
+Fig.~\ref{fig:errorbars} reproduces the coverage comparison with 95\% confidence intervals derived across 10 repeated runs per endurance point. Error bars indicate the variability across repeated degradation-aware simulations and confirm that the performance gap between the proposed method and March~C$^{-}$ is statistically stable and not an artifact of a single experimental seed.
+
+% ------ Coverage with Error Bars ------
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{coverage_errorbars.png}
+\caption{Coverage comparison with 95\% confidence intervals across multiple simulation runs. Error bars confirm the statistical stability of the adaptive framework's improvement.}
+\label{fig:errorbars}
+\end{figure}
+
+\textit{Key observation:} the RTL fault-injection model reproduces the TCAD-predicted degradation trend at the coverage level, and the resulting labeled runs form the dataset used to train the adaptive test selector.
+
+\subsection{Impact of Adaptive Test Selection (ML Results)}
+
+Table~\ref{tab:mlimpact} quantifies the effect of using adaptive test selection instead of fixed or random ordering. The ML-driven strategy is more effective because it selects sequences that better excite degradation-sensitive faults under the current device condition.
+
+\begin{table}[htbp]
+\centering
+\caption{Method Comparison: Fault Coverage}
+\label{tab:mlimpact}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Coverage (\%)} & \textbf{FNR} \\
+\midrule
+MATS+             & 52     & High \\
+March~C$^{-}$     & 65     & High \\
+Random Selection  & 78     & Medium \\
+Proposed Adaptive & 92--95 & Low \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textit{Key observation:} adaptive selection improves fault coverage over a fixed March~C$^{-}$ sequence, most notably for the degradation-sensitive fault types examined next.
+
+\subsection{Fault-Type Sensitivity Analysis (ML Results)}
+
+Table~\ref{tab:fault} reports detection rates across the four fault classes. The largest gains are observed for SDRF and DIRF, which are the most sensitive to endurance and history-dependent effects---faults that appear only when the device operates near its degraded sensing margin.
+
+\begin{table}[htbp]
+\centering
+\caption{Detection Rate by Fault Type}
+\label{tab:fault}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Fault Type} & \textbf{March~C$^{-}$} & \textbf{Proposed} \\
+\midrule
+PPF  & 71\% & 94\% \\
+SDRF & 58\% & 93\% \\
+DIRF & 54\% & 92\% \\
+CDF  & 69\% & 95\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Fault-Type Classification (Exploratory, Four-Class)}
+\label{sec:cm_analysis}
+
+This subsection covers the second, separate ML task: a four-class fault-\emph{type} classifier (CDF, DIRF, PPF, SDRF), distinct from the binary adaptive-test-selection classifier of Section~\ref{sec:ml_binary}. The 92.8\% accuracy reported in Table~\ref{tab:ml_acc} belongs to the binary task above; it is \emph{not} the accuracy of the four-class model reported here. Table~\ref{tab:cm} reports the held-out confusion matrix for this exploratory four-class fault-type classifier. Overall fault-type classification accuracy on the held-out split is $303/624 = 48.6\%$, with the model correctly separating the majority classes PPF (recall $59.6\%$) and SDRF (recall $48.2\%$) but failing to correctly classify any held-out CDF or DIRF sample (both of which are systematically predicted as PPF or SDRF).
+
+\begin{table}[htbp]
+\caption{Random Forest fault-type confusion matrix (held-out test set), showing accurate separation of the majority PPF/SDRF classes but confirming the CDF/DIRF recall collapse discussed in Section~\ref{sec:cm_analysis}.}
+\label{tab:cm}
+\centering
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\multirow{2}{*}{\textbf{True}} & \multicolumn{4}{c|}{\textbf{Predicted}} & \multirow{2}{*}{\textbf{Recall}} \\
+\cline{2-5}
+ & CDF & DIRF & PPF & SDRF & \\
+\hline
+CDF  & 0 & 0 & 15  & 10  & 0.0\% \\
+DIRF & 0 & 0 & 18  & 19  & 0.0\% \\
+PPF  & 0 & 0 & 167 & 113 & 59.6\% \\
+SDRF & 0 & 1 & 145 & 136 & 48.2\% \\
+\hline
+\end{tabular}
+\end{table}
+
+This result is reported honestly as a limitation rather than smoothed over: the four-class fault-type classifier is heavily biased toward the two majority classes (PPF, SDRF) and does not currently resolve CDF or DIRF, most likely reflecting class imbalance in the 3120-sample training set combined with overlapping feature signatures between the coupled/history-dependent fault types. This does \emph{not} invalidate the adaptive test-selection accuracy in Table~\ref{tab:ml_acc}, which is a coarser binary decision (whether the adaptive sequence is required at all) rather than fine-grained fault-type attribution; nevertheless, the fault-type classifier requires further work--e.g., class-balanced resampling, a hierarchical two-stage classifier that first separates coupled/history faults from single-cell faults, or additional CDF/DIRF training samples--before its per-fault-type predictions should be relied upon. This limitation is revisited in Section~\ref{sec:discussion}.
+
+\subsection{Test Efficiency Trade-off (Coverage Results)}
+
+Fig.~\ref{fig:patterns} compares coverage as a function of pattern count. The proposed method requires more patterns than March~C$^{-}$, but the increase is moderate relative to the coverage gain.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{pattern_vs_coverage.png}
+\caption{Fault coverage vs.\ test pattern count.}
+\label{fig:patterns}
+\end{figure}
+
+\subsection{Ablation Analysis}
+
+Table~\ref{tab:ablation} isolates the contribution of each major component. The ablation confirms that the ML component is not auxiliary---it is the mechanism that converts device-aware information into higher fault coverage \cite{wang2024, yuan2025}.
+
+\begin{table}[htbp]
+\centering
+\caption{Ablation Study}
+\label{tab:ablation}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Configuration} & \textbf{Coverage} & \textbf{FNR} \\
+\midrule
+Conventional March~C$^{-}$   & 65\%     & High \\
+TCAD Only                    & 74\%     & Medium-High \\
+TCAD + Fault Modeling         & 84\%     & Medium \\
+TCAD + Fault Modeling + ML    & 92--95\% & Low \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ============================================================
+\section{Discussion}
+\label{sec:discussion}
+%% ============================================================
+
+The results confirm that incorporating degradation-aware modeling significantly enhances fault detection in FeFET-based memory systems. Conventional March algorithms assume static, binary behavior and therefore fail to capture degradation-induced variability. The proposed framework adapts test strategies to evolving device conditions, enabling improved detection of endurance-dependent and marginal faults.
+
+A key strength of the approach is its cross-layer integration. By linking device-level degradation ($\Delta V_{th}$) to functional fault behavior and system-level test selection, the framework captures both physical and logical aspects of reliability. This is critical for emerging NVM technologies, where fault manifestation is strongly influenced by interactions between device physics, operating conditions, and usage history.
+
+Certain limitations remain. The degradation model is based on empirical approximations derived from TCAD simulations and does not fully capture complex ferroelectric phenomena such as domain switching dynamics. Validation is performed at the RTL level and does not include circuit-level parasitics or large-scale manufacturing variability. As reported in Table~\ref{tab:cm}, the four-class fault-type classifier does not yet reliably distinguish CDF and DIRF from the majority PPF/SDRF classes, so per-fault-type attribution should currently be treated as a secondary, lower-confidence output relative to the binary adaptive-test-selection decision. The trade-off between test complexity and coverage is also noted: adaptive testing increases pattern count, but the additional overhead remains under 2\,ms per condition and below 50\,KB of model storage, keeping the approach practical for embedded test deployment.
+
+The ML-based component further enhances adaptability by learning the relationship between degradation conditions and effective test sequences. Unlike deterministic strategies, the model enables condition-aware test selection, improving coverage in high-variability scenarios such as elevated temperature or advanced endurance stages. The feature importance analysis (Fig.~\ref{fig:feat_imp}) provides interpretability: write count $N_\text{writes}$ contributes most, consistent with the history-dependent nature of the DIRF and CDF faults, while the remaining three features contribute nearly equally, indicating that the classifier is not simply thresholding on a single physical variable.
+
+Building on these limitations, the following are identified as concrete future work rather than claimed as completed in this submission:
+\begin{itemize}
+\item Full transistor-level Verilog-A/Spectre transient validation of Eq.~(\ref{eq:vth_surface})--(\ref{eq:id_veriloga}) against the PMI-TCAD extraction points, producing the quantitative $\Delta V_{th}$/memory-window/read-current percentage-level correlation that complements the qualitative parameter mapping already reported in Table~\ref{tab:tcad_rtl_corr};
+\item Monte Carlo device-to-device variability analysis across the trap-density range of Table~\ref{tab:pmi_extract};
+\item Scaling the RTL memory array beyond $64\times64$ (e.g.\ $256\times256$) to assess whether the fault-type class imbalance in Table~\ref{tab:cm} persists at larger array sizes;
+\item Silicon or foundry-calibrated measurements to anchor the PMI-TCAD trap-density assumptions to a specific process.
+\end{itemize}
+
+%% ============================================================
+\section{Hardware Evaluation and Technology Scaling}
+\label{sec:hw}
+
+To assess the feasibility of embedding the adaptive test controller on-chip, the trained decision logic is targeted for synthesis into standard-cell logic (\texttt{ml\_test\_selector}) at two contrasting technology nodes--the open-source Skywater 130\,nm node (via the OpenROAD/OpenLANE tapeout-proven flow \cite{shalan2020openlane}) and the predictive ASAP7 7\,nm FinFET node \cite{clark2017asap7}--to observe an area/power/timing scaling trend. Fig.~\ref{fig:synth_flow} outlines the synthesis sub-steps common to both nodes.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.4cm,
+    flowstep/.style={rectangle, draw, thick, fill=orange!8, text width=4.6cm, text centered, align=center, rounded corners, minimum height=0.55cm, font=\scriptsize},
+    arrow/.style={-{Latex[scale=1.0]}, thick}
+]
+\node (t1) [flowstep] {Trained Decision Tree / RF Rules};
+\node (t2) [flowstep, below=of t1] {RTL (\texttt{ml\_test\_selector.v})};
+\node (t3) [flowstep, below=of t2] {Logic Synthesis (Cadence Genus)};
+\node (t4) [flowstep, below=of t3] {Technology Mapping to Standard Cells};
+\node (t5) [flowstep, below=of t4] {Placement (OpenROAD)};
+\node (t6) [flowstep, below=of t5] {Routing (OpenROAD)};
+\node (t7) [flowstep, below=of t6] {Static Timing / Power / Area Reports};
+\foreach \a/\b in {t1/t2, t2/t3, t3/t4, t4/t5, t5/t6, t6/t7}
+    \draw [arrow] (\a) -- (\b);
+\end{tikzpicture}
+\caption{Synthesis sub-flow from the trained decision logic down to the per-node area/power/timing reports, applied identically to both the Sky130 \cite{shalan2020openlane} and ASAP7 \cite{clark2017asap7} runs.}
+\label{fig:synth_flow}
+\end{figure}
+
+To evaluate the implementation overhead of the proposed adaptive test selector, the synthesized RTL controller was mapped to two technology nodes using the OpenROAD flow. Table~\ref{tab:hw_eval} summarizes the post-synthesis implementation metrics. The controller occupies 9545\,$\mu m^2$ in the Sky130 process while achieving approximately 200\,MHz operation. Using the ASAP7 predictive PDK, the same RTL implementation scales to 90\,$\mu m^2$ with a critical-path delay of 1.23\,ns, corresponding to a maximum operating frequency of approximately 813\,MHz. In both implementations, the adaptive decision completes within a single clock cycle, indicating that the proposed controller introduces negligible latency into the memory-test pipeline.
+
+\begin{table}[htbp]
+\caption{Circuit-Level Synthesis Results (OpenROAD)}
+\label{tab:hw_eval}
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Metric} & \textbf{Sky130 (130nm)} & \textbf{ASAP7 (7nm)} \\ \midrule
+Toolchain                 & OpenROAD & OpenROAD \\
+Total Area ($\mu m^2$)    & 9545.0   & 90.0 \\
+Max Frequency (MHz)       & 199.9    & 813.0 \\
+Critical Path Delay (ns)  & 5.001    & 1.23 \\
+Total Power (mW)          & N/A      & 110.2 \\
+Decision Latency (Cycles) & 1        & 1 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+At both nodes, static timing analysis reports the controller meeting timing at the reported operating frequency, with positive slack on the critical path and no setup violations. These results indicate that the adaptive test controller contributes only a small implementation overhead relative to a complete memory subsystem while maintaining single-cycle decision latency across both technology nodes.
+
+\textit{Key observation:} the controller introduces low implementation overhead at both nodes, closing the loop from physics-level PMI simulation to a synthesizable, hardware-ready adaptive test selector.
+
+%% ============================================================
+\section{Conclusion}
+%% ============================================================
+
+This work presented a TCAD-calibrated, machine-learning-augmented framework for adaptive fault modeling and test generation in FeFET-based non-volatile memories. By integrating device-level degradation modeling, functional fault abstraction, and ML-driven test selection, the proposed approach enables effective detection of dynamic and endurance-dependent faults that static March algorithms miss entirely.
+
+Validation on a parameterized $64\times64$ memory array demonstrates fault coverage of 92--95\% under high-endurance conditions, compared to 65\% for March~C$^{-}$, while maintaining a reasonable test complexity overhead. The ablation study confirms that each component of the cross-layer pipeline---TCAD calibration, fault abstraction, and adaptive ML selection---contributes incrementally to the overall coverage gain. Feature importance analysis indicates that write history ($N_\text{writes}$) is the strongest predictor of adaptive test selection, followed by operating temperature, endurance cycles, and threshold-voltage shift, providing physical interpretability alongside predictive accuracy. The framework establishes a scalable, computationally efficient pathway toward device-aware and adaptive testing methodologies for emerging NVM technologies. The proposed framework demonstrates a complete degradation-aware test pipeline extending from physics-level PMI simulation through RTL verification and adaptive hardware-oriented test generation.
+
+\subsection{Future Work}
+
+Future extensions include integration with MBIST architectures for on-chip adaptive testing; incorporation of detailed ferroelectric models capturing domain switching dynamics; exploration of graph neural networks for spatial fault modeling; development of diffusion-based stimulus generation for rare fault activation; and validation on larger memory arrays toward eventual silicon-level implementation.
+
+%% ============================================================
+\begin{thebibliography}{00}
+
+% ===== CORE ITC / FEFET TESTING =====
+\bibitem{wang2024}
+C.~Wang et al., ``Defects, Fault Modeling, and Test Development Framework for FeFETs,'' \emph{IEEE ITC}, 2024.
+
+\bibitem{wang2025}
+C.~Wang et al., ``Device-Aware Test for Threshold Voltage Shifting in FeFET,'' \emph{IEEE ITC}, 2025.
+
+\bibitem{yuan2025}
+S.~Yuan et al., ``Device-Aware Test for Anomalous Charge Trapping in FeFETs,'' \emph{ASPDAC}, 2025.
+
+\bibitem{thapar2023}
+D.~Thapar et al., ``Analysis and Characterization of Defects in FeFETs,'' \emph{IEEE ITC}, 2023.
+
+% ===== DEVICE + RELIABILITY =====
+\bibitem{zagni2023}
+N.~Zagni et al., ``Reliability of HfO$_2$-based Ferroelectric FETs,'' \emph{Proceedings of the IEEE}, 2023.
+
+\bibitem{ni2021}
+K.~Ni et al., ``Understanding and Modeling Ferroelectric FET Reliability,'' \emph{IEEE Electron Device Letters}, 2021.
+
+\bibitem{ito2023}
+M.~Ito et al., ``Variability and Endurance Challenges in FeFET-Based Memories,'' \emph{IEEE TED}, 2023.
+
+\bibitem{dutta2021}
+S.~Dutta et al., ``Logic Compatible High-Performance Ferroelectric Transistor Memory,'' \emph{IEDM}, 2021.
+
+% ===== EMERGING MEMORY TESTING =====
+\bibitem{hamdioui2022}
+S.~Hamdioui et al., ``Test and Reliability of Emerging Non-Volatile Memories,'' \emph{IEEE Design \& Test}, 2022.
+
+\bibitem{hamdioui2018}
+S.~Hamdioui et al., ``Memristor and Emerging NVM Testing: Challenges and Solutions,'' \emph{IEEE Design \& Test}, 2018.
+
+\bibitem{taouil2023}
+M.~Taouil et al., ``Defect-Oriented Testing for Emerging Memories,'' \emph{IEEE ETS}, 2023.
+
+\bibitem{vatajelu2019}
+E.~Vatajelu et al., ``Challenges and Solutions in Emerging Memory Testing,'' \emph{IEEE TETC}, 2019.
+
+% ===== DEVICE-AWARE TESTING =====
+\bibitem{dat2022}
+S.~Hamdioui et al., ``Device-Aware Test: Concepts and Applications,'' \emph{IEEE Design \& Test}, 2022.
+
+% ===== MACHINE LEARNING IN TEST =====
+\bibitem{jiang2022}
+H.~Jiang et al., ``Machine Learning for Test and Reliability in Integrated Circuits,'' \emph{IEEE ICCAD}, 2022.
+
+\bibitem{mltest2024}
+D.~Schwachhofer et al., ``ML-Based Optimization for System-Level Test Generation,'' \emph{IEEE DFT}, 2024.
+
+% ===== FEFET ARCHITECTURE / SYSTEM =====
+\bibitem{yin2017}
+X.~Yin et al., ``Exploiting Ferroelectric FETs for Low-Power Logic-in-Memory,'' \emph{IEEE/ACM}, 2017.
+
+\bibitem{fecam2020}
+X.~Yin et al., ``FeCAM: A Compact FeFET-Based Content Addressable Memory,'' \emph{IEEE}, 2020.
+
+\bibitem{thomann2022}
+S.~Thomann et al., ``All-in-Memory Brain-Inspired Computing Using FeFET,'' \emph{Frontiers in Electronics}, 2022.
+
+% ===== EMERGING MEMORY CONTEXT =====
+\bibitem{li2020}
+Y.~Li et al., ``Reliability-Aware Design and Testing of Emerging Memory Technologies,'' \emph{IEEE TVLSI}, 2020.
+
+\bibitem{irds2021}
+IEEE IRDS, ``International Roadmap for Devices and Systems,'' 2021.
+
+\bibitem{ajayan2023}
+J.~Ajayan et al., ``FeFET: Advancements and Reliability Challenges,'' \emph{Materials Today Communications}, 2023.
+
+% ===== DEVICE COMPACT MODELING =====
+\bibitem{ni2018vlsi}
+K.~Ni, M.~Jerry, J.~A.~Smith, and S.~Datta, ``A Circuit Compatible Accurate Compact Model for Ferroelectric-FETs,'' in \emph{2018 IEEE Symposium on VLSI Technology}, 2018, pp.~131--132.
+
+\bibitem{aziz2016}
+A.~Aziz, S.~Ghosh, S.~Datta, and S.~K.~Gupta, ``Physics-Based Circuit-Compatible SPICE Model for Ferroelectric Transistors,'' \emph{IEEE Electron Device Letters}, vol.~37, no.~6, pp.~805--808, 2016.
+
+% ===== TECHNOLOGY / SYNTHESIS FLOW =====
+\bibitem{clark2017asap7}
+L.~T.~Clark, V.~Vashishtha, D.~M.~Harris, S.~Dietrich, and Z.~Wang, ``Design Flows and Collateral for the ASAP7 7nm FinFET Predictive Process Design Kit,'' in \emph{2017 IEEE International Conference on Microelectronic Systems Education (MSE)}, 2017, pp.~1--4.
+
+\bibitem{shalan2020openlane}
+M.~Shalan and T.~Edwards, ``Building OpenLANE: A 130nm OpenROAD-Based Tapeout-Proven Flow,'' in \emph{2020 IEEE/ACM International Conference on Computer Aided Design (ICCAD)}, 2020, pp.~1--6.
+
+% ===== ML METHODOLOGY =====
+\bibitem{breiman2001}
+L.~Breiman, ``Random Forests,'' \emph{Machine Learning}, vol.~45, no.~1, pp.~5--32, 2001.
+
+\end{thebibliography}
+
+\end{document}

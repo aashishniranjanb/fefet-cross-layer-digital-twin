@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FeFET Digital Twin — AI-Driven Cross-Layer Adaptive Testing Framework</title>
+  <meta name="description" content="Interactive digital twin demonstrating the complete lifecycle of an adaptive FeFET memory testing framework: Device Physics → TCAD → Compact Modeling → RTL → Memory Testing → Machine Learning → Adaptive Test Selection." />
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <!-- GSAP + ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Favicon (inline SVG data URI) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+</head>
+<body>
+
+  <!-- ═══════════ Loading Screen ═══════════ -->
+  <div id="loading-screen">
+    <div class="loader-ring"></div>
+    <div class="loader-text">Initializing Digital Twin</div>
+    <div class="loader-progress">
+      <div class="loader-progress-fill" id="loader-fill"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ App Shell ═══════════ -->
+  <div id="app">
+
+    <!-- ─── Sidebar Navigation ─── -->
+    <nav id="sidebar">
+      <div class="logo">FE</div>
+
+      <ul class="nav-items">
+
+        <li class="nav-section-label">Overview</li>
+
+        <li class="nav-item active" data-screen="hero">
+          <a href="#hero">
+            <i data-lucide="rocket" class="nav-icon"></i>
+            <span class="nav-label">Landing</span>
+          </a>
+        </li>
+
+        <li class="nav-section-label">Device Layer</li>
+
+        <li class="nav-item" data-screen="physics">
+          <a href="#physics">
+            <i data-lucide="atom" class="nav-icon"></i>
+            <span class="nav-label">Device Physics</span>
+          </a>
+        </li>
+        <li class="nav-item" data-screen="simulation">
+          <a href="#simulation">
+            <i data-lucide="git-compare" class="nav-icon"></i>
+            <span class="nav-label">Parallel Sim</span>
+          </a>
+        </li>
+        <li class="nav-item" data-screen="graphs">
+          <a href="#graphs">
+            <i data-lucide="line-chart" class="nav-icon"></i>
+            <span class="nav-label">Live Graphs</span>
+          </a>
+        </li>
+        <li class="nav-item" data-screen="extraction">
+          <a href="#extraction">
+            <i data-lucide="filter" class="nav-icon"></i>
+            <span class="nav-label">Param Extract</span>
+          </a>
+        </li>
+
+        <li class="nav-section-label">RTL Layer</li>
+
+        <li class="nav-item" data-screen="rtl">
+          <a href="#rtl">
+            <i data-lucide="cpu" class="nav-icon"></i>
+            <span class="nav-label">RTL Build</span>
+          </a>
+        </li>
+        <li class="nav-item" data-screen="array">
+          <a href="#array">
+            <i data-lucide="grid-3x3" class="nav-icon"></i>
+            <span class="nav-label">Memory Array</span>
+          </a>
+        </li>
+
+        <li class="nav-section-label">Testing Layer</li>
+
+        <li class="nav-item" data-screen="march">
+          <a href="#march">
+            <i data-lucide="play" class="nav-icon"></i>
+            <span class="nav-label">March Tests</span>
+          </a>
+        </li>
+        <li class="nav-item" data-screen="faults">
+          <a href="#faults">
+            <i data-lucide="zap" class="nav-icon"></i>
+            <span class="nav-label">Fault Inject</span>
+          </a>
+        </li>
+        <li class="nav-item" data-screen="validation">
+          <a href="#validation">
+            <i data-lucide="check-circle" class="nav-icon"></i>
+            <span class="nav-label">Validation</span>
+          </a>
+        </li>
+
+        <li class="nav-section-label">AI Layer</li>
+
+        <li class="nav-item" data-screen="dataset">
+          <a href="#dataset">
+            <i data-lucide="database" class="nav-icon"></i>
+            <span class="nav-label">Dataset Gen</span>
+          </a>
+        </li>
+        <li class="nav-item" data-screen="ml">
+          <a href="#ml">
+            <i data-lucide="brain" class="nav-icon"></i>
+            <span class="nav-label">ML Engine</span>
+          </a>
+        </li>
+        <li class="nav-item" data-screen="adaptive">
+          <a href="#adaptive">
+            <i data-lucide="shuffle" class="nav-icon"></i>
+            <span class="nav-label">Adaptive Test</span>
+          </a>
+        </li>
+
+        <li class="nav-section-label">Results</li>
+
+        <li class="nav-item" data-screen="dashboard">
+          <a href="#dashboard">
+            <i data-lucide="layout-dashboard" class="nav-icon"></i>
+            <span class="nav-label">Dashboard</span>
+          </a>
+        </li>
+        <li class="nav-item" data-screen="pipeline">
+          <a href="#pipeline">
+            <i data-lucide="workflow" class="nav-icon"></i>
+            <span class="nav-label">Full Pipeline</span>
+          </a>
+        </li>
+        <li class="nav-item" data-screen="research">
+          <a href="#research">
+            <i data-lucide="graduation-cap" class="nav-icon"></i>
+            <span class="nav-label">Research</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+          <i data-lucide="sun" class="icon-sun"></i>
+          <i data-lucide="moon" class="icon-moon"></i>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ─── Main Area ─── -->
+    <div id="main-wrapper">
+
+      <!-- ── Telemetry Status Bar ── -->
+      <header id="telemetry-bar">
+        <div class="telemetry-left">
+          <span class="telemetry-title">FeFET Digital Twin</span>
+          <span class="telemetry-badge">Live</span>
+        </div>
+        <div class="telemetry-metrics">
+          <div class="metric">
+            <i data-lucide="thermometer" class="metric-icon"></i>
+            <span class="metric-label">Temp</span>
+            <span class="metric-value" id="metric-temp">25°C</span>
+          </div>
+          <div class="metric">
+            <i data-lucide="repeat" class="metric-icon"></i>
+            <span class="metric-label">Cycles</span>
+            <span class="metric-value" id="metric-cycles">10³</span>
+          </div>
+          <div class="metric">
+            <i data-lucide="activity" class="metric-icon"></i>
+            <span class="metric-label">V<sub>th</sub></span>
+            <span class="metric-value" id="metric-vth">0.52 V</span>
+          </div>
+          <div class="metric">
+            <i data-lucide="gauge" class="metric-icon"></i>
+            <span class="metric-label">MW</span>
+            <span class="metric-value" id="metric-mw">0.75 V</span>
+          </div>
+          <div class="metric">
+            <i data-lucide="shield-check" class="metric-icon"></i>
+            <span class="metric-label">Coverage</span>
+            <span class="metric-value" id="metric-cov">—</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- ── Content ── -->
+      <main id="content">
+
+        <!-- ═══════════ Screen 1: Hero ═══════════ -->
+        <section id="hero" class="screen-section active">
+          <canvas id="particle-canvas"></canvas>
+
+          <div class="hero-content">
+            <!-- Left: Text -->
+            <div class="hero-text fade-in">
+              <div class="hero-overline">ITC 2026 • Cross-Layer Framework</div>
+              <h1 class="hero-heading">
+                AI-Driven<br />
+                <span class="gradient-text">Adaptive Testing</span><br />
+                for FeFET Memories
+              </h1>
+              <p class="hero-description">
+                Experience the complete semiconductor pipeline from device physics to machine-learning-based test optimization — an interactive digital twin of cutting-edge FeFET memory research.
+              </p>
+              <div class="hero-ctas">
+                <button class="btn btn-primary" id="btn-start-sim">
+                  <i data-lucide="play" class="btn-icon"></i>
+                  Start Live Simulation
+                </button>
+                <button class="btn btn-secondary" id="btn-explore">
+                  <i data-lucide="atom" class="btn-icon"></i>
+                  Explore Physics
+                </button>
+              </div>
+
+              <!-- Key Stats -->
+              <div class="hero-stats">
+                <div class="stat-card fade-in fade-in-delay-1">
+                  <div class="stat-value" id="stat-accuracy" data-count="92.8" data-decimals="1">0<span class="stat-unit">%</span></div>
+                  <div class="stat-label">ML Accuracy</div>
+                </div>
+                <div class="stat-card fade-in fade-in-delay-2">
+                  <div class="stat-value" id="stat-cells" data-count="4096" data-decimals="0">0</div>
+                  <div class="stat-label">Memory Cells</div>
+                </div>
+                <div class="stat-card fade-in fade-in-delay-3">
+                  <div class="stat-value" id="stat-coverage" data-count="95" data-decimals="0">0<span class="stat-unit">%</span></div>
+                  <div class="stat-label">Fault Coverage</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: FeFET Device -->
+            <div class="hero-visual fade-in fade-in-delay-2">
+              <!-- Pulsing glow rings -->
+              <div class="device-glow ring-1"></div>
+              <div class="device-glow ring-2"></div>
+              <div class="device-glow ring-3"></div>
+
+              <div class="fefet-stack-container">
+                <!-- FeFET MFIS Stack SVG -->
+                <svg class="fefet-svg" viewBox="0 0 280 360" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <!-- Gradients for layers -->
+                    <linearGradient id="grad-metal" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#8B9DC3" />
+                      <stop offset="100%" stop-color="#5B6FA3" />
+                    </linearGradient>
+                    <linearGradient id="grad-ferro" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#0B5FFF" />
+                      <stop offset="100%" stop-color="#7B3FE4" />
+                    </linearGradient>
+                    <linearGradient id="grad-oxide" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#A0AEC0" />
+                      <stop offset="100%" stop-color="#718096" />
+                    </linearGradient>
+                    <linearGradient id="grad-silicon" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#1A365D" />
+                      <stop offset="100%" stop-color="#2A4A7F" />
+                    </linearGradient>
+
+                    <!-- Glow filter -->
+                    <filter id="glow">
+                      <feGaussianBlur stdDeviation="3" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+
+                  <!-- Gate Contact (top) -->
+                  <rect x="100" y="10" width="80" height="14" rx="4" fill="url(#grad-metal)" opacity="0.7" />
+                  <line x1="140" y1="24" x2="140" y2="45" stroke="#8B9DC3" stroke-width="2" opacity="0.6" />
+
+                  <!-- Layer 1: Metal Gate -->
+                  <g class="fefet-layer" data-layer="metal">
+                    <rect x="30" y="45" width="220" height="55" rx="8" fill="url(#grad-metal)" />
+                    <text class="fefet-label" x="140" y="72" text-anchor="middle">Metal Gate</text>
+                    <text class="fefet-sublabel" x="140" y="88" text-anchor="middle">TiN / 15nm</text>
+                  </g>
+
+                  <!-- Layer 2: Ferroelectric (HZO) — with dipoles -->
+                  <g class="fefet-layer" data-layer="ferroelectric">
+                    <rect x="30" y="108" width="220" height="80" rx="8" fill="url(#grad-ferro)" />
+                    <text class="fefet-label" x="140" y="125" text-anchor="middle">Ferroelectric</text>
+                    <text class="fefet-sublabel" x="140" y="138" text-anchor="middle">HfZrO₂ (HZO) / 10nm</text>
+
+                    <!-- Dipole arrows (4 arrows spaced to avoid text) -->
+                    <g id="dipoles" filter="url(#glow)">
+                      <g class="dipole-arrow up" data-idx="0" style="transform-origin: 60px 166px;">
+                        <line x1="60" y1="176" x2="60" y2="156" stroke="#00D4FF" stroke-width="2.5" stroke-linecap="round" />
+                        <polygon points="60,153 56,160 64,160" fill="#00D4FF" />
+                        <text class="dipole-state-label bit-1" x="60" y="182">1</text>
+                      </g>
+                      <g class="dipole-arrow up" data-idx="1" style="transform-origin: 100px 166px;">
+                        <line x1="100" y1="176" x2="100" y2="156" stroke="#00D4FF" stroke-width="2.5" stroke-linecap="round" />
+                        <polygon points="100,153 96,160 104,160" fill="#00D4FF" />
+                        <text class="dipole-state-label bit-1" x="100" y="182">1</text>
+                      </g>
+                      <g class="dipole-arrow up" data-idx="2" style="transform-origin: 180px 166px;">
+                        <line x1="180" y1="176" x2="180" y2="156" stroke="#00D4FF" stroke-width="2.5" stroke-linecap="round" />
+                        <polygon points="180,153 176,160 184,160" fill="#00D4FF" />
+                        <text class="dipole-state-label bit-1" x="180" y="182">1</text>
+                      </g>
+                      <g class="dipole-arrow up" data-idx="3" style="transform-origin: 220px 166px;">
+                        <line x1="220" y1="176" x2="220" y2="156" stroke="#00D4FF" stroke-width="2.5" stroke-linecap="round" />
+                        <polygon points="220,153 216,160 224,160" fill="#00D4FF" />
+                        <text class="dipole-state-label bit-1" x="220" y="182">1</text>
+                      </g>
+                    </g>
+                  </g>
+
+                  <!-- Layer 3: Interfacial Oxide -->
+                  <g class="fefet-layer" data-layer="oxide">
+                    <rect x="30" y="196" width="220" height="35" rx="6" fill="url(#grad-oxide)" />
+                    <text class="fefet-label" x="140" y="218" text-anchor="middle">Oxide</text>
+                    <text class="fefet-sublabel" x="140" y="228" text-anchor="middle" font-size="8">SiO₂ / 1nm IL</text>
+                  </g>
+
+                  <!-- Layer 4: Silicon Substrate -->
+                  <g class="fefet-layer" data-layer="silicon">
+                    <rect x="30" y="239" width="220" height="65" rx="8" fill="url(#grad-silicon)" />
+                    <text class="fefet-label" x="140" y="268" text-anchor="middle">Silicon</text>
+                    <text class="fefet-sublabel" x="140" y="284" text-anchor="middle">p-type Si Substrate</text>
+                  </g>
+
+                  <!-- Source / Drain contacts -->
+                  <rect x="12" y="239" width="28" height="30" rx="4" fill="#5B6FA3" />
+                  <text x="26" y="258" text-anchor="middle" class="fefet-sublabel" font-size="8" fill="#E2E8F0">S</text>
+
+                  <rect x="240" y="239" width="28" height="30" rx="4" fill="#5B6FA3" />
+                  <text x="254" y="258" text-anchor="middle" class="fefet-sublabel" font-size="8" fill="#E2E8F0">D</text>
+
+                  <!-- Electric field indicator lines -->
+                  <g id="efield-lines" opacity="0.3">
+                    <line x1="80" y1="40" x2="80" y2="310" stroke="var(--accent)" stroke-width="0.5" stroke-dasharray="4 4" />
+                    <line x1="140" y1="40" x2="140" y2="310" stroke="var(--accent)" stroke-width="0.5" stroke-dasharray="4 4" />
+                    <line x1="200" y1="40" x2="200" y2="310" stroke="var(--accent)" stroke-width="0.5" stroke-dasharray="4 4" />
+                  </g>
+                </svg>
+
+                <!-- Layer Tooltip (positioned by JS) -->
+                <div class="layer-tooltip" id="layer-tooltip">
+                  <div class="layer-tooltip-title" id="tooltip-title"></div>
+                  <div class="layer-tooltip-desc" id="tooltip-desc"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scroll indicator -->
+          <div class="scroll-indicator">
+            <div class="scroll-mouse"></div>
+            <span>Scroll to Explore</span>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 2: Device Physics ═══════════ -->
+        <section id="physics" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="atom"></i> Module 2: Device Physics & Ferroelectric Switching</h2>
+            <p class="section-subtitle">Observe dipole alignment in the MFIS stack and sweep gate voltage to trace the polarization hysteresis loop.</p>
+          </div>
+
+          <div class="grid-2col">
+            <!-- Left Panel: Device Stack & Controls -->
+            <div class="card glass-strong control-panel">
+              <h3 class="panel-title">MFIS Electrostatic Control</h3>
+              
+              <!-- Stack visual (embedded SVG) -->
+              <div class="stack-view-box">
+                <svg id="physics-stack-svg" viewBox="0 0 280 240" class="fefet-svg-small">
+                  <!-- Reuse gradients from main defs -->
+                  <rect x="20" y="10" width="240" height="30" rx="4" fill="url(#grad-metal)" />
+                  <text class="fefet-label" x="140" y="28" text-anchor="middle">Metal Gate (TiN)</text>
+
+                  <rect x="20" y="50" width="240" height="70" rx="4" fill="url(#grad-ferro)" />
+                  <text class="fefet-label" x="140" y="68" text-anchor="middle">Ferroelectric (HZO)</text>
+
+                  <!-- Dynamic dipoles inside HZO -->
+                  <g id="physics-dipoles">
+                    <!-- Dynamic dipoles rendered by JS -->
+                  </g>
+
+                  <rect x="20" y="130" width="240" height="25" rx="4" fill="url(#grad-oxide)" />
+                  <text class="fefet-label" x="140" y="146" text-anchor="middle" font-size="9">Oxide Layer (SiO₂)</text>
+
+                  <rect x="20" y="165" width="240" height="50" rx="4" fill="url(#grad-silicon)" />
+                  <text class="fefet-label" x="140" y="195" text-anchor="middle">p-Silicon Channel</text>
+                </svg>
+              </div>
+
+              <!-- Controls -->
+              <div class="slider-group">
+                <div class="slider-header">
+                  <span class="slider-label"><i data-lucide="zap"></i> Gate Voltage (V<sub>G</sub>)</span>
+                  <span class="slider-value" id="val-vg">0.0 V</span>
+                </div>
+                <input type="range" min="-3" max="3" step="0.1" value="0" class="custom-slider" id="slider-vg" />
+                <div class="slider-bounds"><span>-3.0 V (Erase)</span><span>+3.0 V (Program)</span></div>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <span class="slider-label"><i data-lucide="thermometer"></i> Temperature (T)</span>
+                  <span class="slider-value" id="val-temp-p">25°C</span>
+                </div>
+                <input type="range" min="-40" max="125" step="1" value="25" class="custom-slider" id="slider-temp-p" />
+                <div class="slider-bounds"><span>-40°C</span><span>125°C</span></div>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <span class="slider-label"><i data-lucide="repeat"></i> Endurance (N<sub>cycles</sub>)</span>
+                  <span class="slider-value" id="val-cycles-p">10³ cycles</span>
+                </div>
+                <input type="range" min="3" max="5" step="0.05" value="3" class="custom-slider" id="slider-cycles-p" />
+                <div class="slider-bounds"><span>10³ (Fresh)</span><span>10⁵ (Degraded)</span></div>
+              </div>
+            </div>
+
+            <!-- Right Panel: Hysteresis & Landau Equations -->
+            <div class="card glass-strong display-panel">
+              <div class="panel-tabs">
+                <button class="panel-tab-btn active" data-tab="hysteresis">Hysteresis Loop (P-V)</button>
+                <button class="panel-tab-btn" data-tab="equations">Landau-Theory Solver</button>
+              </div>
+
+              <div class="tab-content" id="tab-hysteresis">
+                <div class="chart-container">
+                  <canvas id="chart-hysteresis"></canvas>
+                </div>
+              </div>
+
+              <div class="tab-content hidden" id="tab-equations">
+                <div class="equations-box">
+                  <h4 class="eq-title">Landau-Khalatnikov (LK) Equation</h4>
+                  <p class="eq-math">
+                    $$\rho \frac{\partial P}{\partial t} + \alpha P + \beta P^3 + \gamma P^5 = E_{FE}$$
+                  </p>
+                  <p class="eq-desc">
+                    Governs the time-dependent polarization ($P$) response to the applied electric field ($E_{FE}$). Trap generation increases the damping penalty ($\rho$), slowing switching dynamics.
+                  </p>
+                  
+                  <h4 class="eq-title">Calibrated Coefficients</h4>
+                  <div class="eq-params-grid">
+                    <div class="eq-param"><span class="param-sym">α</span><span class="param-val">-2.1 × 10⁸ m/F</span></div>
+                    <div class="eq-param"><span class="param-sym">β</span><span class="param-val">3.4 × 10⁹ m⁵/C²F</span></div>
+                    <div class="eq-param"><span class="param-sym">γ</span><span class="param-val">1.2 × 10¹⁰ m⁹/C⁴F</span></div>
+                    <div class="eq-param"><span class="param-sym">ρ</span><span class="param-val" id="eq-rho">1.0 × 10³ Ω·m</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 3: Parallel Simulation ═══════════ -->
+        <section id="simulation" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="git-compare"></i> Module 3: Parallel Simulation Engine</h2>
+            <p class="section-subtitle">Execute parallel Technology CAD (device physics) and Spectre (compact circuit modeling) solver scripts simultaneously.</p>
+          </div>
+
+          <div class="sim-controls-top">
+            <button class="btn btn-primary" id="btn-run-parallel-sim">
+              <i data-lucide="play" class="btn-icon"></i> Run Parallel Simulation
+            </button>
+            <div class="sim-status-indicator">
+              <span class="status-dot"></span>
+              <span class="status-text" id="parallel-sim-status">Engine Idle</span>
+            </div>
+          </div>
+
+          <div class="grid-2col">
+            <!-- Left: TCAD Sentaurus -->
+            <div class="card glass-strong console-card">
+              <div class="card-header-console">
+                <span class="console-title"><i data-lucide="cpu"></i> Synopsys Sentaurus TCAD Solver</span>
+                <span class="progress-pct" id="tcad-pct">0%</span>
+              </div>
+              <div class="progress-bar-small"><div class="progress-fill" id="tcad-fill"></div></div>
+              
+              <!-- Console Log -->
+              <div class="console-log" id="tcad-console">
+                <div class="console-line system">[SYSTEM] Ready to compile TCAD PMI-Deck...</div>
+              </div>
+
+              <!-- Pipeline step flags -->
+              <div class="sim-steps">
+                <div class="sim-step" id="step-tcad-mesh">Mesh Generation</div>
+                <div class="sim-step" id="step-tcad-poisson">Poisson Solver</div>
+                <div class="sim-step" id="step-tcad-drift">Drift Diffusion</div>
+                <div class="sim-step" id="step-tcad-extract">Vth Extraction</div>
+              </div>
+            </div>
+
+            <!-- Right: Spectre SPICE -->
+            <div class="card glass-strong console-card">
+              <div class="card-header-console">
+                <span class="console-title"><i data-lucide="code"></i> Cadence Spectre Circuit Simulator</span>
+                <span class="progress-pct" id="spectre-pct">0%</span>
+              </div>
+              <div class="progress-bar-small"><div class="progress-fill" id="spectre-fill"></div></div>
+
+              <!-- Console Log -->
+              <div class="console-log" id="spectre-console">
+                <div class="console-line system">[SYSTEM] Ready to parse Verilog-A compact model...</div>
+              </div>
+
+              <!-- Pipeline step flags -->
+              <div class="sim-steps">
+                <div class="sim-step" id="step-spec-va">Verilog-A Compile</div>
+                <div class="sim-step" id="step-spec-dc">DC Operating Point</div>
+                <div class="sim-step" id="step-spec-tran">Transient Analysis</div>
+                <div class="sim-step" id="step-spec-extract">Id-Vg Extraction</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 4: Live Telemetry Graphs ═══════════ -->
+        <section id="graphs" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="line-chart"></i> Module 4: Live Graph Telemetry</h2>
+            <p class="section-subtitle">Real-time electrical sweeps mapping threshold voltage shift, memory window collapse, and subthreshold characteristics.</p>
+          </div>
+
+          <div class="grid-layout-telemetry">
+            <!-- Sidebar: Sliders -->
+            <div class="card glass-strong telemetry-controls">
+              <h3 class="panel-title">Environmental Conditions</h3>
+              
+              <div class="slider-group">
+                <div class="slider-header">
+                  <span class="slider-label"><i data-lucide="thermometer"></i> Temperature</span>
+                  <span class="slider-value" id="val-temp-g">25°C</span>
+                </div>
+                <input type="range" min="-40" max="125" value="25" class="custom-slider" id="slider-temp-g" />
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <span class="slider-label"><i data-lucide="repeat"></i> Endurance (Cycles)</span>
+                  <span class="slider-value" id="val-cycles-g">10³</span>
+                </div>
+                <input type="range" min="3" max="5" step="0.05" value="3" class="custom-slider" id="slider-cycles-g" />
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <span class="slider-label"><i data-lucide="database"></i> Traps (N<sub>it</sub>)</span>
+                  <span class="slider-value" id="val-nit-g">1.0e10 cm⁻²</span>
+                </div>
+                <input type="range" min="10" max="12" step="0.05" value="10" class="custom-slider" id="slider-nit-g" />
+              </div>
+            </div>
+
+            <!-- Main Panel: 2x2 Charts -->
+            <div class="chart-dashboard-grid">
+              <div class="card glass chart-card-mini">
+                <div class="chart-card-header">Transfer Curves (I<sub>D</sub> - V<sub>G</sub>)</div>
+                <div class="chart-wrap"><canvas id="chart-idvg"></canvas></div>
+              </div>
+              <div class="card glass chart-card-mini">
+                <div class="chart-card-header">Output Curves (I<sub>D</sub> - V<sub>D</sub>)</div>
+                <div class="chart-wrap"><canvas id="chart-idvd"></canvas></div>
+              </div>
+              <div class="card glass chart-card-mini">
+                <div class="chart-card-header">Memory Window (MW) Collapse</div>
+                <div class="chart-wrap"><canvas id="chart-mw-collapse"></canvas></div>
+              </div>
+              <div class="card glass chart-card-mini">
+                <div class="chart-card-header">V<sub>th</sub> Drift vs. Endurance Cycles</div>
+                <div class="chart-wrap"><canvas id="chart-vth-shift"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 5: Parameter Extraction ═══════════ -->
+        <section id="extraction" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="filter"></i> Module 5: Parameter Extraction</h2>
+            <p class="section-subtitle">Observe the conversion of electrical curve parameters into a unified physical feature vector for ML analysis.</p>
+          </div>
+
+          <div class="extraction-flow-container">
+            <!-- Extraction visual flow -->
+            <div class="card glass-strong extraction-flow-card">
+              <h3 class="panel-title">Cross-Layer Parameter Translation</h3>
+
+              <div class="flow-layout">
+                <!-- Left: Source electrical data -->
+                <div class="flow-node source-node">
+                  <div class="node-icon"><i data-lucide="line-chart"></i></div>
+                  <div class="node-title">I-V Characteristics</div>
+                  <div class="node-list">
+                    <span>• I_D - V_G families</span>
+                    <span>• Subthreshold Slope (SS)</span>
+                    <span>• Gate Leakage (I_gate)</span>
+                  </div>
+                </div>
+
+                <div class="flow-arrow"><i data-lucide="arrow-right"></i></div>
+
+                <!-- Middle: Extraction solver -->
+                <div class="flow-node process-node">
+                  <div class="node-icon"><i data-lucide="filter"></i></div>
+                  <div class="node-title">Parameter Extraction</div>
+                  <div class="node-list">
+                    <span>• Constant-Current Criterion</span>
+                    <span>• Peak Transconductance (g_m)</span>
+                    <span>• Sub-threshold regression</span>
+                  </div>
+                </div>
+
+                <div class="flow-arrow"><i data-lucide="arrow-right"></i></div>
+
+                <!-- Right: Feature Vector (Packed) -->
+                <div class="flow-node vector-node">
+                  <div class="node-icon"><i data-lucide="database"></i></div>
+                  <div class="node-title">Unified Feature Vector</div>
+                  <div class="vector-box" id="feature-vector-box">
+                    [ <span class="v-val" id="fv-vth">0.52</span>, 
+                    <span class="v-val" id="fv-cycles">10³</span>, 
+                    <span class="v-val" id="fv-temp">25</span>, 
+                    <span class="v-val" id="fv-writes">0</span> ]
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Parameters table -->
+            <div class="card glass-strong params-table-card">
+              <h3 class="panel-title">Extracted Features & Variables</h3>
+              <table class="params-table">
+                <thead>
+                  <tr>
+                    <th>Parameter symbol</th>
+                    <th>RTL counterpart</th>
+                    <th>Feature code</th>
+                    <th>Current extracted value</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Nit (Interface traps)</td>
+                    <td>degradation_level</td>
+                    <td><span class="badge-mono">ΔVth</span></td>
+                    <td id="table-val-nit">1.00e10 cm⁻²</td>
+                    <td>Traps generated at interface, shifting V_th</td>
+                  </tr>
+                  <tr>
+                    <td>T (Temperature)</td>
+                    <td>temp_state</td>
+                    <td><span class="badge-mono">T</span></td>
+                    <td id="table-val-temp">25°C</td>
+                    <td>Operating chip temperature (affecting switching rates)</td>
+                  </tr>
+                  <tr>
+                    <td>N_cycles (Endurance)</td>
+                    <td>cycle_counter</td>
+                    <td><span class="badge-mono">Ncycles</span></td>
+                    <td id="table-val-cycles">1000</td>
+                    <td>Number of write stress cycles applied to device</td>
+                  </tr>
+                  <tr>
+                    <td>N_writes (Write history)</td>
+                    <td>write_count</td>
+                    <td><span class="badge-mono">Nwrites</span></td>
+                    <td id="table-val-writes">0</td>
+                    <td>Recent operations history before test query</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 6: RTL Build ═══════════ -->
+        <section id="rtl" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="cpu"></i> Module 6: RTL Construction</h2>
+            <p class="section-subtitle">Watch the multiplication of physical cell blocks synthesized into a Verilog-compiled 4096-cell memory grid.</p>
+          </div>
+
+          <div class="grid-2col">
+            <!-- Controls -->
+            <div class="card glass-strong control-panel">
+              <h3 class="panel-title">RTL Compilation & Synthesis</h3>
+              <p class="panel-desc">Compile the Verilog memory cell architecture and replicate it across row and column decoders to synthesize the 64×64 memory core.</p>
+              
+              <div class="compilation-details">
+                <div class="comp-metric"><span class="c-label">Technology Node:</span><span class="c-val">SkyWater 130nm / ASAP7</span></div>
+                <div class="comp-metric"><span class="c-label">Cells Count:</span><span class="c-val" id="rtl-cell-count">1 Cell</span></div>
+                <div class="comp-metric"><span class="c-label">Array Size:</span><span class="c-val" id="rtl-array-size">1 × 1 bit</span></div>
+                <div class="comp-metric"><span class="c-label">GDSII Status:</span><span class="c-val" id="rtl-synthesis-status">Uncompiled</span></div>
+              </div>
+
+              <button class="btn btn-primary" id="btn-build-array" style="width:100%; justify-content:center;">
+                <i data-lucide="layers"></i> Synthesize RTL Array
+              </button>
+            </div>
+
+            <!-- Visualization Area -->
+            <div class="card glass-strong display-panel rtl-visual-panel">
+              <h3 class="panel-title">Synthesis Core View</h3>
+              <div id="rtl-synthesis-visual">
+                <!-- Cells generated and scaled by JS -->
+                <div class="rtl-cell-clone single" id="rtl-seed-cell">FE</div>
+              </div>
+              <div class="synthesis-console" id="rtl-console">
+                <div class="console-line system">[SYSTEM] Verilog design files parsed. Awaiting compilation...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 7: Memory Array ═══════════ -->
+        <section id="array" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="grid-3x3"></i> Module 7: Memory Array Core</h2>
+            <p class="section-subtitle">Interactive 64×64 memory array core. Click cells to inspect individual degradation levels and electrical parameters.</p>
+          </div>
+
+          <div class="grid-layout-telemetry">
+            <!-- Sidebar: Info & Selector -->
+            <div class="card glass-strong telemetry-controls">
+              <h3 class="panel-title">Cell Inspector</h3>
+              
+              <div id="cell-inspector-panel">
+                <p class="panel-desc">Hover over any cell in the 4096-cell core grid to inspect its threshold voltage, trap density, and status indicators in real-time.</p>
+                <div class="inspector-details">
+                  <div class="insp-row"><span class="i-label">Coordinate:</span><span class="i-val" id="insp-coord">Row --, Col --</span></div>
+                  <div class="insp-row"><span class="i-label">Address:</span><span class="i-val" id="insp-addr">0x---</span></div>
+                  <div class="insp-row"><span class="i-label">Vth (Read):</span><span class="i-val" id="insp-vth">-- V</span></div>
+                  <div class="insp-row"><span class="i-label">Memory Window:</span><span class="i-val" id="insp-mw">-- V</span></div>
+                  <div class="insp-row"><span class="i-label">Traps (Nit):</span><span class="i-val" id="insp-nit">-- cm⁻²</span></div>
+                  <div class="insp-row"><span class="i-label">Cycles:</span><span class="i-val" id="insp-cycles">--</span></div>
+                  <div class="insp-row"><span class="i-label">Fault status:</span><span class="i-val badge-status healthy" id="insp-status">HEALTHY</span></div>
+                </div>
+              </div>
+
+              <div class="map-controls">
+                <h4 class="eq-title" style="margin-top: 20px;">Grid Color Map Mode</h4>
+                <div class="map-modes">
+                  <button class="btn btn-secondary active map-mode-btn" data-mode="vth">Vth Degradation</button>
+                  <button class="btn btn-secondary map-mode-btn" data-mode="cycles">Endurance Cycles</button>
+                  <button class="btn btn-secondary map-mode-btn" data-mode="faults">Fault Map</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Canvas Grid -->
+            <div class="card glass-strong canvas-card-container">
+              <div class="canvas-header-bar">
+                <span>64 × 64 Memory Array Core</span>
+                <span class="legend-bar">
+                  <span class="legend-item"><span class="leg-color healthy"></span> Healthy</span>
+                  <span class="legend-item"><span class="leg-color degraded"></span> Degraded</span>
+                  <span class="legend-item"><span class="leg-color faulty"></span> Faulty</span>
+                </span>
+              </div>
+              <div class="canvas-wrap-box">
+                <canvas id="memory-canvas" width="512" height="512"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 8: March Tests Visualizer ═══════════ -->
+        <section id="march" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="play"></i> Module 8: March Test visualizer</h2>
+            <p class="section-subtitle">Run standard March memory test sequences to scan the array and log observed discrepancies.</p>
+          </div>
+
+          <div class="grid-layout-telemetry">
+            <!-- Sidebar Controls -->
+            <div class="card glass-strong telemetry-controls">
+              <h3 class="panel-title">March Tester Controls</h3>
+              
+              <div class="slider-group">
+                <label class="slider-label">Select Algorithm</label>
+                <select class="custom-select" id="march-algorithm-select">
+                  <option value="March C-">March C- (6n)</option>
+                  <option value="MATS+">MATS+ (4n)</option>
+                  <option value="Walking 1/0">Walking 1/0 (2n²)</option>
+                  <option value="Checkerboard">Checkerboard (4n)</option>
+                </select>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <span class="slider-label">Testing Speed</span>
+                  <span class="slider-value" id="march-speed-val">Medium</span>
+                </div>
+                <input type="range" min="1" max="3" step="1" value="2" class="custom-slider" id="march-speed-slider" />
+              </div>
+
+              <div class="march-action-btns">
+                <button class="btn btn-primary" id="btn-run-march" style="flex:1; justify-content:center;">
+                  <i data-lucide="play"></i> Start March Test
+                </button>
+                <button class="btn btn-secondary" id="btn-pause-march" disabled>
+                  <i data-lucide="pause"></i> Pause
+                </button>
+              </div>
+
+              <!-- Real-time metrics -->
+              <div class="march-realtime-stats">
+                <div class="insp-row"><span class="i-label">Current Node:</span><span class="i-val" id="march-curr-coord">R0, C0</span></div>
+                <div class="insp-row"><span class="i-label">Operation:</span><span class="i-val" id="march-curr-op">—</span></div>
+                <div class="insp-row"><span class="i-label">Faults logged:</span><span class="i-val" id="march-faults-logged">0</span></div>
+              </div>
+            </div>
+
+            <!-- Canvas Grid + Console -->
+            <div class="card glass-strong canvas-card-container">
+              <div class="canvas-wrap-box">
+                <canvas id="march-canvas" width="512" height="512"></canvas>
+              </div>
+              <div class="console-log" id="march-console" style="margin-top: 16px; max-height: 120px;">
+                <div class="console-line system">[SYSTEM] Memory test bench idle. Select algorithm and click Start.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 9: Fault Injector ═══════════ -->
+        <section id="faults" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="zap"></i> Module 9: Fault Injection Dashboard</h2>
+            <p class="section-subtitle">Stress memory cells to inject device degradation failures and evaluate functional fault primitives.</p>
+          </div>
+
+          <div class="grid-layout-telemetry">
+            <!-- Sidebar: Injectors -->
+            <div class="card glass-strong telemetry-controls">
+              <h3 class="panel-title">Fault Injection Controls</h3>
+              
+              <p class="panel-desc">Inject specific FeFET degradation fault primitives. You can inject faults individually or paint them directly on the grid.</p>
+              
+              <div class="fault-selector-buttons">
+                <button class="btn btn-secondary fault-inject-btn active" data-fault="PPF">
+                  <i data-lucide="zap" class="text-danger"></i> Partial Polarization (PPF)
+                </button>
+                <button class="btn btn-secondary fault-inject-btn" data-fault="SDRF">
+                  <i data-lucide="zap" class="text-warning"></i> Stability-Dep. Read (SDRF)
+                </button>
+                <button class="btn btn-secondary fault-inject-btn" data-fault="DIRF">
+                  <i data-lucide="zap" class="text-info"></i> Data Instability Read (DIRF)
+                </button>
+                <button class="btn btn-secondary fault-inject-btn" data-fault="CDF">
+                  <i data-lucide="zap" class="text-success"></i> Coupled Degradation (CDF)
+                </button>
+              </div>
+
+              <!-- Dynamic Fault Explanation Card -->
+              <div class="fault-info-card" id="fault-info-card" style="margin-top: 16px; padding: 14px; background: rgba(11,95,255,0.06); border-radius: var(--radius-md); border: 1px solid var(--border-strong);">
+                <h4 class="info-title" id="fault-info-title" style="font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--primary-light); margin-bottom: 6px;">Partial Polarization Failure (PPF)</h4>
+                <p class="info-desc" id="fault-info-desc" style="font-size: 11.5px; line-height: 1.5; color: var(--text-secondary);">Physical Cause: Severe trapping (Nit) screens the gate fields, preventing HZO domain switching.<br><br>Behavior: Cell struggles to hold a logic '1' state, stochastically reading as '0'.</p>
+              </div>
+
+              <div class="paint-controls" style="margin-top: 16px;">
+                <button class="btn btn-secondary" id="btn-toggle-paint" style="width:100%; justify-content:center;">
+                  <i data-lucide="brush"></i> Manual Paint Mode: OFF
+                </button>
+                <button class="btn btn-danger" id="btn-clear-faults" style="width:100%; justify-content:center; margin-top: 8px;">
+                  <i data-lucide="trash-2"></i> Clear All Faults
+                </button>
+              </div>
+            </div>
+
+            <!-- Canvas Grid -->
+            <div class="card glass-strong canvas-card-container">
+              <div class="canvas-header-bar">
+                <span>Fault Injection Workspace</span>
+                <span>Click cells on grid to manually paint selected fault</span>
+              </div>
+              <div class="canvas-wrap-box">
+                <canvas id="fault-canvas" width="512" height="512"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 10: Validation ═══════════ -->
+        <section id="validation" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="check-circle"></i> Module 10: Verification & Coverage</h2>
+            <p class="section-subtitle">Compare observed tester responses against ground-truth failure logs to compute fault coverage metrics.</p>
+          </div>
+
+          <div class="grid-2col">
+            <!-- Left: Expected vs Observed comparison -->
+            <div class="card glass-strong display-panel">
+              <h3 class="panel-title">Observed vs. Expected Real-Time Verification</h3>
+              
+              <div class="validation-split">
+                <div class="val-box">
+                  <div class="val-title">Ground Truth Injected Faults</div>
+                  <div class="val-count text-danger" id="val-count-expected">0</div>
+                </div>
+                <div class="val-box">
+                  <div class="val-title">March-Detected Faults</div>
+                  <div class="val-count text-success" id="val-count-observed">0</div>
+                </div>
+              </div>
+
+              <div class="validation-details-list" style="margin-top: 24px;">
+                <div class="insp-row"><span class="i-label">True Positives (Detected):</span><span class="i-val text-success" id="val-tp">0</span></div>
+                <div class="insp-row"><span class="i-label">False Negatives (Escaped):</span><span class="i-val text-danger" id="val-fn">0</span></div>
+                <div class="insp-row"><span class="i-label">Active Algorithm:</span><span class="i-val font-bold" id="val-active-alg">March C-</span></div>
+              </div>
+            </div>
+
+            <!-- Right: Coverage Circle Gauge -->
+            <div class="card glass-strong display-panel text-center flex-col-center">
+              <h3 class="panel-title">Test Coverage</h3>
+              
+              <div class="gauge-wrapper">
+                <svg viewBox="0 0 100 100" class="gauge-svg">
+                  <circle cx="50" cy="50" r="40" class="gauge-bg-circle" />
+                  <circle cx="50" cy="50" r="40" class="gauge-fill-circle" id="val-coverage-circle" />
+                  <text x="50" y="55" text-anchor="middle" class="gauge-text" id="val-coverage-text">0%</text>
+                </svg>
+              </div>
+              <p class="panel-desc" style="margin-top: 16px;">
+                Fault coverage achieved by the active test sequence. Conventional March tests lose coverage as cells age and dynamic faults escape.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 11: Dataset Generator ═══════════ -->
+        <section id="dataset" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="database"></i> Module 11: ML Dataset Generator</h2>
+            <p class="section-subtitle">Compile synthetic test failure logs across temperature sweeps and cycle stresses to generate training sets.</p>
+          </div>
+
+          <div class="dataset-controls-top">
+            <button class="btn btn-primary" id="btn-generate-dataset">
+              <i data-lucide="plus-circle" class="btn-icon"></i> Generate ML Dataset
+            </button>
+            <div class="dataset-counter-display">
+              <span class="counter-label">Samples Compiled:</span>
+              <span class="counter-val" id="dataset-samples-count">0 / 3120</span>
+            </div>
+          </div>
+
+          <div class="card glass-strong table-card-full">
+            <div class="table-wrap-dataset">
+              <table class="params-table" id="dataset-table">
+                <thead>
+                  <tr>
+                    <th>Sample ID</th>
+                    <th>Vth Shift (V)</th>
+                    <th>Cycles</th>
+                    <th>Temp (°C)</th>
+                    <th>Writes</th>
+                    <th>Fault Class</th>
+                    <th>Best Test Option</th>
+                    <th>Adaptive Reqd?</th>
+                  </tr>
+                </thead>
+                <tbody id="dataset-tbody">
+                  <tr class="empty-placeholder-row">
+                    <td colspan="8" class="text-center text-tertiary">No dataset compiled. Click "Generate ML Dataset" to sweep conditions.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 12: ML Engine ═══════════ -->
+        <section id="ml" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="brain"></i> Module 12: Machine Learning Optimizer</h2>
+            <p class="section-subtitle">Train a Random Forest classifier to select optimal test algorithms based on degrading physical parameters.</p>
+          </div>
+
+          <div class="grid-2col">
+            <!-- Left: SVG Decision Tree Growth -->
+            <div class="card glass-strong display-panel tree-visualizer-card">
+              <h3 class="panel-title">Random Forest Solver (Representative Tree)</h3>
+              
+              <button class="btn btn-secondary" id="btn-grow-tree" style="margin-bottom: 16px;">
+                <i data-lucide="git-branch"></i> Grow Decision Tree
+              </button>
+
+              <div class="tree-svg-wrap">
+                <svg id="ml-tree-svg" viewBox="0 0 400 300">
+                  <!-- Nodes generated dynamically by JS -->
+                </svg>
+              </div>
+            </div>
+
+            <!-- Right: Feature Importance & Stats -->
+            <div class="card glass-strong display-panel">
+              <h3 class="panel-title">Feature Importance & Model Evaluation</h3>
+              
+              <div class="chart-container-importance" style="height: 180px; position:relative; margin-bottom: 24px;">
+                <canvas id="chart-feature-importance"></canvas>
+              </div>
+
+              <div class="model-evaluation-table">
+                <h4 class="eq-title">Model Accuracy Evaluation</h4>
+                <div class="model-acc-row"><span class="m-lbl">Single Decision Tree:</span><span class="m-val font-mono">81.2%</span></div>
+                <div class="model-acc-row"><span class="m-lbl">Support Vector Machine (SVM):</span><span class="m-val font-mono">85.4%</span></div>
+                <div class="model-acc-row active"><span class="m-lbl">Random Forest Ensemble:</span><span class="m-val font-mono font-bold text-primary">92.8%</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 13: Adaptive Testing ═══════════ -->
+        <section id="adaptive" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="shuffle"></i> Module 13: Adaptive Test Engine</h2>
+            <p class="section-subtitle">Contrast traditional testing sweeps (running all patterns) against ML-driven adaptive tests.</p>
+          </div>
+
+          <div class="sim-controls-top">
+            <button class="btn btn-primary" id="btn-run-adaptive-comparison">
+              <i data-lucide="play" class="btn-icon"></i> Start Comparative Test Execution
+            </button>
+          </div>
+
+          <div class="grid-2col">
+            <!-- Traditional flow -->
+            <div class="card glass-strong display-panel">
+              <h3 class="panel-title text-danger"><i data-lucide="shield-alert"></i> Conventional Static Testing</h3>
+              <p class="panel-desc">Runs the entire March sequence test pool sequentially on every chip, regardless of aging levels.</p>
+              
+              <div class="comparison-display-box">
+                <div class="comp-box-stat"><span class="lbl">Elapsed Test Time:</span><span class="val font-mono" id="trad-time">0.00 s</span></div>
+                <div class="comp-box-stat"><span class="lbl">Relative Power Consumption:</span><span class="val font-mono text-danger" id="trad-power">100%</span></div>
+                <div class="comp-box-stat"><span class="lbl">Fault escape rate:</span><span class="val font-mono text-danger" id="trad-escape">0%</span></div>
+              </div>
+
+              <div class="progress-bar-small" style="margin-top: 16px;"><div class="progress-fill bg-danger" id="trad-progress-bar"></div></div>
+              <div class="synthesis-console" id="trad-status-log" style="height: 80px;">
+                <div class="console-line system">[SYSTEM] Awaiting execution...</div>
+              </div>
+            </div>
+
+            <!-- Adaptive flow -->
+            <div class="card glass-strong display-panel">
+              <h3 class="panel-title text-success"><i data-lucide="shield-check"></i> Proposed Adaptive Testing Flow</h3>
+              <p class="panel-desc">Runs Random Forest classification first, selecting only the optimal target patterns needed for current aging stress.</p>
+              
+              <div class="comparison-display-box">
+                <div class="comp-box-stat"><span class="lbl">Elapsed Test Time:</span><span class="val font-mono text-success" id="adapt-time">0.00 s</span></div>
+                <div class="comp-box-stat"><span class="lbl">Relative Power Consumption:</span><span class="val font-mono text-success" id="adapt-power">0%</span></div>
+                <div class="comp-box-stat"><span class="lbl">Fault escape rate:</span><span class="val font-mono text-success" id="adapt-escape">0%</span></div>
+              </div>
+
+              <div class="progress-bar-small" style="margin-top: 16px;"><div class="progress-fill bg-success" id="adapt-progress-bar"></div></div>
+              <div class="synthesis-console" id="adapt-status-log" style="height: 80px;">
+                <div class="console-line system">[SYSTEM] Awaiting execution...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 14: Results Dashboard ═══════════ -->
+        <section id="dashboard" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="layout-dashboard"></i> Module 14: Results & KPIs Dashboard</h2>
+            <p class="section-subtitle">Aggregate key performance indicators comparing adaptive test schedules with static benchmarks.</p>
+          </div>
+
+          <!-- KPI Cards Row -->
+          <div class="kpi-cards-grid">
+            <div class="card glass kpi-card-mini">
+              <span class="kpi-lbl">Fault Coverage Gain</span>
+              <span class="kpi-val text-success">+28.8%</span>
+            </div>
+            <div class="card glass kpi-card-mini">
+              <span class="kpi-lbl">Testing Time Savings</span>
+              <span class="kpi-val text-success">77.5%</span>
+            </div>
+            <div class="card glass kpi-card-mini">
+              <span class="kpi-lbl">Ensemble Precision</span>
+              <span class="kpi-val text-primary">94.1%</span>
+            </div>
+            <div class="card glass kpi-card-mini">
+              <span class="kpi-lbl">Recall (Sensitivity)</span>
+              <span class="kpi-val text-primary">92.0%</span>
+            </div>
+          </div>
+
+          <div class="grid-2col" style="margin-top: 24px;">
+            <!-- Left: Confusion Matrix -->
+            <div class="card glass-strong display-panel">
+              <h3 class="panel-title">Ensemble Confusion Matrix (Random Forest)</h3>
+              
+              <div class="matrix-wrap-box">
+                <table class="confusion-matrix-table">
+                  <thead>
+                    <tr>
+                      <th>Actual \ Predicted</th>
+                      <th>March C- sufficient</th>
+                      <th>Adaptive required</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="font-bold">March C- sufficient</td>
+                      <td class="matrix-cell success-cell">1432<span class="pct-sub">94.8%</span></td>
+                      <td class="matrix-cell error-cell">78<span class="pct-sub">5.2%</span></td>
+                    </tr>
+                    <tr>
+                      <td class="font-bold">Adaptive required</td>
+                      <td class="matrix-cell error-cell">146<span class="pct-sub">9.1%</span></td>
+                      <td class="matrix-cell success-cell">1464<span class="pct-sub">90.9%</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right: ROC Curve -->
+            <div class="card glass-strong display-panel">
+              <h3 class="panel-title">ROC Curve (Classification Performance)</h3>
+              <div class="chart-container" style="height: 220px;">
+                <canvas id="chart-roc"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 15: Zoomable Node Pipeline ═══════════ -->
+        <section id="pipeline" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="workflow"></i> Module 15: Cross-Layer Master Pipeline</h2>
+            <p class="section-subtitle">Full system map linking physical device effects through RTL cells up to optimization dashboards. Click nodes to zoom.</p>
+          </div>
+
+          <div class="card glass-strong pipeline-main-card">
+            <div class="pipeline-svg-wrapper">
+              <svg id="pipeline-svg" viewBox="0 0 900 450" class="pipeline-master-svg">
+                <!-- SVG nodes generated by JS or styled inline -->
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Screen 16: Research summary ═══════════ -->
+        <section id="research" class="screen-section">
+          <div class="section-header">
+            <h2 class="section-title"><i data-lucide="graduation-cap"></i> Module 16: Research Contribution</h2>
+            <p class="section-subtitle">Traditional memory testing vs. this adaptive work, bibliography, and abstract citation details.</p>
+          </div>
+
+          <div class="grid-2col">
+            <!-- Left: Comparison -->
+            <div class="card glass-strong display-panel">
+              <h3 class="panel-title">Cross-Layer Innovation Summary</h3>
+              <table class="params-table">
+                <thead>
+                  <tr>
+                    <th>Dimension</th>
+                    <th>Traditional testing</th>
+                    <th>This proposed work</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="font-bold">Fault Models</td>
+                    <td>Static Binary assumptions</td>
+                    <td class="text-success font-bold">Physics-calibrated primitives</td>
+                  </tr>
+                  <tr>
+                    <td class="font-bold">Flow Type</td>
+                    <td>Open-loop static patterns</td>
+                    <td class="text-success font-bold">Closed-loop condition-aware select</td>
+                  </tr>
+                  <tr>
+                    <td class="font-bold">Verification</td>
+                    <td>Analytical behavioral models</td>
+                    <td class="text-success font-bold">Sentaurus-to-Spectre parameters</td>
+                  </tr>
+                  <tr>
+                    <td class="font-bold">High Aging Coverage</td>
+                    <td class="text-danger">~65% coverage at 10⁵ cycles</td>
+                    <td class="text-success font-bold">92% – 95% robust coverage</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Right: citation block -->
+            <div class="card glass-strong display-panel">
+              <h3 class="panel-title">IEEE Reference Citation</h3>
+              
+              <div class="citation-abstract">
+                <span class="abstract-title">Paper Abstract:</span>
+                <p class="abstract-body">
+                  Ferroelectric FET (FeFET) non-volatile memories exhibit endurance-dependent threshold voltage drift and memory window collapse that invalidate static assumptions. This work proposes a cross-layer, degradation-aware framework for fault modeling and adaptive test generation in FeFET arrays. A Random Forest classifier enables adaptive selection of test sequences based on degradation conditions, yielding 92–95% fault coverage under high aging.
+                </p>
+              </div>
+
+              <div class="bibtex-box" style="margin-top: 16px;">
+                <pre class="bibtex-code">
+@inproceedings{AashishITC2026,
+  author    = {Aashish and others},
+  title     = {Cross-Layer Degradation-Aware Fault Modeling and Adaptive Test Generation for FeFET Memories},
+  booktitle = {IEEE International Test Conference (ITC)},
+  year      = {2026}
+}</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+      <!-- Floating Back to Top Button -->
+      <button id="btn-back-to-top" class="back-to-top-btn" aria-label="Scroll to Top" title="Scroll to Top">
+        <i data-lucide="arrow-up"></i>
+      </button>
+      </main>
+    </div>
+
+  </div>
+
+  <!-- Main Script -->
+  <script src="script.js"></script>
+</body>
+</html>
